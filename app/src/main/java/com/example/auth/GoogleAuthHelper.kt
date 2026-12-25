@@ -146,3 +146,47 @@ fun signOutUser(
         }
     }
 }
+
+fun signInWithEmail(
+    email: String,
+    password: String,
+    scope: CoroutineScope,
+    onAuthSuccess: () -> Unit,
+    onAuthError: (String) -> Unit,
+) {
+    val cleanEmail = email.trim()
+    if (cleanEmail.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
+        onAuthError("يرجى إدخال بريد إلكتروني صحيح.")
+        return
+    }
+    if (password.length < 6) {
+        onAuthError("كلمة المرور يجب أن تكون 6 أحرف أو أرقام فأكثر.")
+        return
+    }
+
+    scope.launch {
+        try {
+            Firebase.auth.signInWithEmailAndPassword(cleanEmail, password).await()
+            onAuthSuccess()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: com.google.firebase.auth.FirebaseAuthException) {
+            val message = when (e.errorCode) {
+                "ERROR_INVALID_EMAIL" -> "صيغة البريد الإلكتروني غير صحيحة."
+                "ERROR_WRONG_PASSWORD",
+                "ERROR_INVALID_CREDENTIAL" -> "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+                "ERROR_USER_NOT_FOUND" -> "لا يوجد حساب مسجّل بهذا البريد الإلكتروني."
+                "ERROR_USER_DISABLED" -> "تم إيقاف هذا الحساب من قِبل الإدارة."
+                "ERROR_TOO_MANY_REQUESTS" -> "تم تجاوز عدد المحاولات المسموح به. يرجى المحاولة لاحقاً."
+                "ERROR_OPERATION_NOT_ALLOWED" -> "تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في إعدادات Firebase حالياً. يمكنك الدخول عبر حساب Google أدناه."
+                else -> e.localizedMessage ?: "تعذّر تسجيل الدخول. يرجى التحقق من البيانات والمحاولة مرة أخرى."
+            }
+            Log.w("Auth", "Email sign-in failed (${e.errorCode}): ${e.message}")
+            onAuthError(message)
+        } catch (e: Exception) {
+            Log.e("Auth", "Email sign-in unexpected error", e)
+            onAuthError("تعذّر الاتصال بالخادم. تأكد من اتصال الإنترنت ثم حاول مجدداً.")
+        }
+    }
+}
+

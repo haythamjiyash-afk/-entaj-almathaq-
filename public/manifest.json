@@ -1,0 +1,25 @@
+{
+  "name": "فريق الإنتاج — مطاعم المذاق اليمني",
+  "short_name": "فريق الإنتاج",
+  "description": "نظام متابعة وتقييم أداء فريق الإنتاج في مطاعم المذاق اليمني",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#781220",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

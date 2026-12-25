@@ -42,3 +42,16 @@ val DarkCanvas = Color(0xFF141619)
 val DarkSurface = Color(0xFF1E2227)
 val DarkSurfaceHigh = Color(0xFF282D34)
 val DarkBorder = Color(0xFF363C44)
+
+// Login Screen Warm Hospitality Palette
+val LoginCardCream = Color(0xFFF3EFE6)
+val LoginLogoCream = Color(0xFFF7F2E8)
+val LoginInputBorder = Color(0xFFE0D6C6)
+val LoginDarkInk = Color(0xFF281912)
+val LoginMutedBrown = Color(0xFF6E5A4F)
+val LoginBurgundy = Color(0xFF781220)
+val LoginBurgundyDeep = Color(0xFF5D0D18)
+val LoginOverlayTop = Color(0xDBF6EDE0)
+val LoginOverlayMid = Color(0x9CE8D7BE)
+val LoginOverlayBottom = Color(0xDB24150C)
+
