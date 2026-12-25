@@ -92,7 +92,14 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          if ! ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
+            echo "================ ERROR SUMMARY ================"
+            grep -E "FAILURE:|What went wrong:|Execution failed for task|Caused by:|> .*|e: " /tmp/gradle-build.log | head -n 45 || true
+            echo "==============================================="
+            exit 1
+          fi
 
       - name: Verify APK output
         run: |
