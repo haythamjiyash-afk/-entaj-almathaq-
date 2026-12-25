@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 class ProductionRepository(
     private val db: FirebaseFirestore,
@@ -39,10 +40,24 @@ class ProductionRepository(
     private val _syncState = MutableStateFlow(SyncState.SYNCING)
     val syncState: StateFlow<SyncState> = _syncState.asStateFlow()
 
-    private fun updateSyncFromSnapshot(snap: QuerySnapshot) {
-        _syncState.value = when {
+    private val streamSyncStates = ConcurrentHashMap<String, SyncState>()
+
+    private fun updateSyncFromSnapshot(streamKey: String, snap: QuerySnapshot) {
+        val state = when {
             snap.metadata.hasPendingWrites() -> SyncState.SYNCING
             snap.metadata.isFromCache -> SyncState.OFFLINE_CACHE
+            else -> SyncState.SYNCED
+        }
+        streamSyncStates[streamKey] = state
+        recomputeSyncState()
+    }
+
+    private fun recomputeSyncState() {
+        val values = streamSyncStates.values
+        _syncState.value = when {
+            values.any { it == SyncState.ERROR } -> SyncState.ERROR
+            values.any { it == SyncState.SYNCING } -> SyncState.SYNCING
+            values.any { it == SyncState.OFFLINE_CACHE } -> SyncState.OFFLINE_CACHE
             else -> SyncState.SYNCED
         }
     }
@@ -62,7 +77,8 @@ class ProductionRepository(
         if (firestoreError == null && error is CancellationException) throw error
         val ex = firestoreError ?: (error as? Exception)
         if (ex != null && auth.currentUser?.uid == uid) {
-            _syncState.value = SyncState.ERROR
+            streamSyncStates[path] = SyncState.ERROR
+            recomputeSyncState()
             handleFirestoreError(ex, opType, path)
         }
         throw error
@@ -166,7 +182,7 @@ class ProductionRepository(
         emitAll(
             query.snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
-                    updateSyncFromSnapshot(snap)
+                    updateSyncFromSnapshot(path, snap)
                     snap.toObjects(Department::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                         .sortedBy { it.sortOrder }
                 }
@@ -184,7 +200,7 @@ class ProductionRepository(
         emitAll(
             query.snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
-                    updateSyncFromSnapshot(snap)
+                    updateSyncFromSnapshot(path, snap)
                     snap.toObjects(Employee::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                         .sortedWith(compareBy({ !it.active }, { it.employeeNumber }))
                 }
@@ -198,7 +214,7 @@ class ProductionRepository(
             db.collection(path)
                 .snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
-                    updateSyncFromSnapshot(snap)
+                    updateSyncFromSnapshot(path, snap)
                     snap.toObjects(EvaluationCriterion::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                         .sortedBy { it.orderIndex }
                 }
@@ -216,7 +232,7 @@ class ProductionRepository(
         emitAll(
             query.snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
-                    updateSyncFromSnapshot(snap)
+                    updateSyncFromSnapshot(path, snap)
                     snap.toObjects(DailyEvaluation::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                         .sortedByDescending { it.evaluationDate }
                 }
@@ -234,7 +250,7 @@ class ProductionRepository(
         emitAll(
             query.snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
-                    updateSyncFromSnapshot(snap)
+                    updateSyncFromSnapshot(path, snap)
                     snap.toObjects(IncentiveRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                         .sortedByDescending { it.monthKey }
                 }
@@ -250,7 +266,7 @@ class ProductionRepository(
                 .limit(100)
                 .snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
-                    updateSyncFromSnapshot(snap)
+                    updateSyncFromSnapshot(path, snap)
                     snap.toObjects(SavedReport::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 }
                 .logFirestoreErrors(uid, OperationType.LIST, path)
@@ -265,7 +281,7 @@ class ProductionRepository(
                 .limit(300)
                 .snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
-                    updateSyncFromSnapshot(snap)
+                    updateSyncFromSnapshot(path, snap)
                     snap.toObjects(AuditLog::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 }
                 .logFirestoreErrors(uid, OperationType.LIST, path)
@@ -613,14 +629,16 @@ class ProductionRepository(
             }
         }
         val applicable = results.filter { it.statusEnum != CriterionStatus.NA }
+        require(applicable.isNotEmpty()) { "يجب أن يكون هناك معيار واحد على الأقل قابل للتقييم (غير «لا ينطبق»)." }
         val totalPossible = applicable.size * 10L
         val totalEarned = applicable.sumOf { if (it.statusEnum == CriterionStatus.PASS) 10L else 0L }
-        val percent = if (totalPossible > 0L) (totalEarned.toDouble() / totalPossible.toDouble()) * 100.0 else 0.0
+        val percent = (totalEarned.toDouble() / totalPossible.toDouble()) * 100.0
         val outOfTen = percent / 10.0
 
         val evalId = "${employee.id}_${evaluationDate}"
+        val actorDisplay = actor.displayName.ifBlank { actor.email }.take(120)
         val supervisorIdForDoc = if (actor.roleEnum == UserRole.SUPERVISOR) uid else employee.supervisorId.ifBlank { uid }
-        val supervisorNameForDoc = if (actor.roleEnum == UserRole.SUPERVISOR) actor.displayName else employee.supervisorName.ifBlank { actor.displayName }
+        val supervisorNameForDoc = if (actor.roleEnum == UserRole.SUPERVISOR) actorDisplay else employee.supervisorName.ifBlank { actorDisplay }
 
         val payload = mapOf(
             "employeeId" to employee.id,
@@ -684,9 +702,10 @@ class ProductionRepository(
             }
         }
         val applicable = results.filter { it.statusEnum != CriterionStatus.NA }
+        require(applicable.isNotEmpty()) { "يجب أن يكون هناك معيار واحد على الأقل قابل للتقييم (غير «لا ينطبق»)." }
         val totalPossible = applicable.size * 10L
         val totalEarned = applicable.sumOf { if (it.statusEnum == CriterionStatus.PASS) 10L else 0L }
-        val percent = if (totalPossible > 0L) (totalEarned.toDouble() / totalPossible.toDouble()) * 100.0 else 0.0
+        val percent = (totalEarned.toDouble() / totalPossible.toDouble()) * 100.0
         val outOfTen = percent / 10.0
 
         val batch = db.batch()
@@ -865,24 +884,30 @@ class ProductionRepository(
     ): Result<Unit> = try {
         requireUserId()
         val batch = db.batch()
+        val isActiveSupervisor = newRole == UserRole.SUPERVISOR && newStatus == AccountStatus.ACTIVE
+        val effectiveDeptIds = if (isActiveSupervisor) assignedDeptIds.take(40) else emptyList()
+        val effectiveDeptSet = effectiveDeptIds.toSet()
+
         val userRef = db.collection("users").document(targetUser.id)
         batch.update(
             userRef,
             mapOf(
                 "role" to newRole.key,
                 "accountStatus" to newStatus.key,
-                "assignedDepartmentIds" to assignedDeptIds.take(40),
+                "assignedDepartmentIds" to effectiveDeptIds,
                 "updatedAt" to FieldValue.serverTimestamp(),
             )
         )
-        // Automatically bind selected departments' supervisorId to this user's Firebase UID
-        if (newRole == UserRole.SUPERVISOR && newStatus == AccountStatus.ACTIVE) {
-            allDepartments.filter { it.id in assignedDeptIds }.forEach { dept ->
+
+        // Bind newly/currently assigned departments to this active supervisor's UID
+        if (isActiveSupervisor) {
+            val supDisplayName = targetUser.displayName.ifBlank { targetUser.email }.take(120)
+            allDepartments.filter { it.id in effectiveDeptSet }.forEach { dept ->
                 batch.update(
                     db.collection("departments").document(dept.id),
                     mapOf(
                         "supervisorId" to targetUser.userId,
-                        "supervisorName" to targetUser.displayName,
+                        "supervisorName" to supDisplayName,
                         "updatedAt" to FieldValue.serverTimestamp(),
                     )
                 )
@@ -891,11 +916,32 @@ class ProductionRepository(
                         db.collection("employees").document(emp.id),
                         mapOf(
                             "supervisorId" to targetUser.userId,
-                            "supervisorName" to targetUser.displayName,
+                            "supervisorName" to supDisplayName,
                             "updatedAt" to FieldValue.serverTimestamp(),
                         )
                     )
                 }
+            }
+        }
+        // Unbind departments previously owned by this user when removed, role changed, or suspended
+        allDepartments.filter { it.supervisorId == targetUser.userId && it.id !in effectiveDeptSet }.forEach { dept ->
+            batch.update(
+                db.collection("departments").document(dept.id),
+                mapOf(
+                    "supervisorId" to "",
+                    "supervisorName" to "غير محدد",
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            allEmployees.filter { it.departmentId == dept.id }.forEach { emp ->
+                batch.update(
+                    db.collection("employees").document(emp.id),
+                    mapOf(
+                        "supervisorId" to "",
+                        "supervisorName" to "غير محدد",
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    )
+                )
             }
         }
         val userAction = when {

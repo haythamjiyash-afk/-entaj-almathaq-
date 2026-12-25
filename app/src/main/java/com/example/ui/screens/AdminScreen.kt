@@ -350,6 +350,7 @@ private fun PolicyEditorCard(
     var minIncentive by remember(policy) { mutableStateOf(policy.incentiveMinMonthlyAvg.toInt().toString()) }
     var defaultReward by remember(policy) { mutableStateOf(policy.defaultRewardAmount.toInt().toString()) }
     var allowSameDayEdit by remember(policy) { mutableStateOf(policy.allowSupervisorSameDayEdit) }
+    var policyError by remember { mutableStateOf<String?>(null) }
 
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -364,13 +365,13 @@ private fun PolicyEditorCard(
                 Text("مستويات التقدير وسياسة الحوافز", style = MaterialTheme.typography.titleMedium)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = excellent, onValueChange = { excellent = it.filter { c -> c.isDigit() } }, enabled = isAdmin, label = { Text("ممتاز %") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(value = veryGood, onValueChange = { veryGood = it.filter { c -> c.isDigit() } }, enabled = isAdmin, label = { Text("جيد جداً %") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(value = good, onValueChange = { good = it.filter { c -> c.isDigit() } }, enabled = isAdmin, label = { Text("جيد %") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = excellent, onValueChange = { excellent = it.filter { c -> c.isDigit() }; policyError = null }, enabled = isAdmin, label = { Text("ممتاز %") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = veryGood, onValueChange = { veryGood = it.filter { c -> c.isDigit() }; policyError = null }, enabled = isAdmin, label = { Text("جيد جداً %") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = good, onValueChange = { good = it.filter { c -> c.isDigit() }; policyError = null }, enabled = isAdmin, label = { Text("جيد %") }, singleLine = true, modifier = Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = minIncentive, onValueChange = { minIncentive = it.filter { c -> c.isDigit() } }, enabled = isAdmin, label = { Text("حد ترشيح الحافز %") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(value = defaultReward, onValueChange = { defaultReward = it.filter { c -> c.isDigit() } }, enabled = isAdmin, label = { Text("قيمة المكافأة") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = minIncentive, onValueChange = { minIncentive = it.filter { c -> c.isDigit() }; policyError = null }, enabled = isAdmin, label = { Text("حد ترشيح الحافز %") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = defaultReward, onValueChange = { defaultReward = it.filter { c -> c.isDigit() }; policyError = null }, enabled = isAdmin, label = { Text("قيمة المكافأة") }, singleLine = true, modifier = Modifier.weight(1f))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -389,19 +390,32 @@ private fun PolicyEditorCard(
                     enabled = isAdmin,
                 )
             }
+            policyError?.let { err ->
+                Text(err, style = MaterialTheme.typography.bodySmall, color = StatusFail)
+            }
             if (isAdmin) {
                 Button(
                     onClick = {
-                        onSave(
-                            policy.copy(
-                                excellentMinPercent = excellent.toDoubleOrNull() ?: 90.0,
-                                veryGoodMinPercent = veryGood.toDoubleOrNull() ?: 80.0,
-                                goodMinPercent = good.toDoubleOrNull() ?: 70.0,
-                                incentiveMinMonthlyAvg = minIncentive.toDoubleOrNull() ?: 85.0,
-                                defaultRewardAmount = defaultReward.toDoubleOrNull() ?: 500.0,
-                                allowSupervisorSameDayEdit = allowSameDayEdit,
+                        val exc = excellent.toDoubleOrNull()?.coerceIn(0.0, 100.0) ?: 90.0
+                        val vg = veryGood.toDoubleOrNull()?.coerceIn(0.0, 100.0) ?: 80.0
+                        val gd = good.toDoubleOrNull()?.coerceIn(0.0, 100.0) ?: 70.0
+                        val inc = minIncentive.toDoubleOrNull()?.coerceIn(0.0, 100.0) ?: 85.0
+                        val rew = defaultReward.toDoubleOrNull()?.coerceIn(0.0, 1000000.0) ?: 500.0
+                        if (exc <= vg || vg <= gd) {
+                            policyError = "يجب أن تكون النسب مرتّبة تنازلياً: ممتاز > جيد جداً > جيد."
+                        } else {
+                            policyError = null
+                            onSave(
+                                policy.copy(
+                                    excellentMinPercent = exc,
+                                    veryGoodMinPercent = vg,
+                                    goodMinPercent = gd,
+                                    incentiveMinMonthlyAvg = inc,
+                                    defaultRewardAmount = rew,
+                                    allowSupervisorSameDayEdit = allowSameDayEdit,
+                                )
                             )
-                        )
+                        }
                     },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = YemeniCrimson),

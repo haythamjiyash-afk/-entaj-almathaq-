@@ -686,6 +686,8 @@ private fun DailyEvaluationForm(
                                 it.statusEnum == CriterionStatus.NA && it.reason.length < 2
                             }
                             when {
+                                builtResults.none { it.statusEnum != CriterionStatus.NA } ->
+                                    validationError = "يجب أن يكون هناك معيار واحد على الأقل قابل للتقييم (غير «لا ينطبق»)."
                                 missingFail != null -> validationError = "يرجى كتابة سبب اختيار (خطأ) لمعيار: ${missingFail.criterionTitle}"
                                 missingNa != null -> validationError = "يرجى توضيح سبب (لا ينطبق) لمعيار: ${missingNa.criterionTitle}"
                                 isEditMode && editReason.trim().length < 3 -> validationError = "يرجى كتابة سبب موثّق لتعديل التقييم (3 أحرف على الأقل)."

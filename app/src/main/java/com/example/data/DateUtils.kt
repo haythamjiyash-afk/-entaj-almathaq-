@@ -9,20 +9,30 @@ import java.util.Date
 import java.util.Locale
 
 object DateUtils {
-    private val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val monthFmt = SimpleDateFormat("yyyy-MM", Locale.US)
-    private val displayTimeFmt = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.US)
+    private val dateFmt = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    }
+    private val monthFmt = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM", Locale.US)
+    }
+    private val displayTimeFmt = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.US)
+    }
 
-    fun todayDateKey(): String = dateFmt.format(Date())
+    fun dateKeyOf(date: Date): String = dateFmt.get()?.format(date) ?: ""
 
-    fun currentMonthKey(): String = monthFmt.format(Date())
+    fun monthKeyOf(date: Date): String = monthFmt.get()?.format(date) ?: ""
+
+    fun todayDateKey(): String = dateKeyOf(Date())
+
+    fun currentMonthKey(): String = monthKeyOf(Date())
 
     fun monthKeyOf(dateKey: String): String =
         if (dateKey.length >= 7) dateKey.substring(0, 7) else currentMonthKey()
 
     fun weekKeyOf(dateKey: String): String {
         return try {
-            val parsed = dateFmt.parse(dateKey) ?: Date()
+            val parsed = dateFmt.get()?.parse(dateKey) ?: Date()
             val cal = Calendar.getInstance(Locale.US)
             cal.firstDayOfWeek = Calendar.SATURDAY
             cal.minimalDaysInFirstWeek = 1
@@ -37,7 +47,7 @@ object DateUtils {
 
     fun formatTimestamp(ts: Timestamp?): String {
         val date = ts?.toDate() ?: return "الآن"
-        return displayTimeFmt.format(date)
+        return displayTimeFmt.get()?.format(date) ?: "الآن"
     }
 
     fun formatScorePercent(value: Double): String =

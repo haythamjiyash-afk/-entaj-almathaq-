@@ -144,7 +144,7 @@ fun ActivityLogSection(
                 ActivityDateFilter.ALL -> true
                 ActivityDateFilter.TODAY -> {
                     val ts = log.createdAt?.toDate() ?: return@filter true
-                    java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(ts) == todayKey
+                    DateUtils.dateKeyOf(ts) == todayKey
                 }
                 ActivityDateFilter.WEEK -> {
                     val ms = log.createdAt?.toDate()?.time ?: nowMs
@@ -152,7 +152,7 @@ fun ActivityLogSection(
                 }
                 ActivityDateFilter.MONTH -> {
                     val ts = log.createdAt?.toDate() ?: return@filter true
-                    java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(ts) == monthKey
+                    DateUtils.monthKeyOf(ts) == monthKey
                 }
             }
             val q = searchQuery.trim()
