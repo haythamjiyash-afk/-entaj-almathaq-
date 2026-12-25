@@ -1,0 +1,221 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authorized system user account with one of the 4 strict roles and account status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "email": { "type": "string", "format": "email", "description": "User email address." },
+        "displayName": { "type": "string", "description": "Full display name in Arabic." },
+        "role": { "type": "string", "enum": ["admin", "production_manager", "supervisor", "hr"], "description": "Strict 4-role RBAC designation." },
+        "accountStatus": { "type": "string", "enum": ["PENDING", "ACTIVE", "SUSPENDED"], "description": "Activation status." },
+        "assignedDepartmentIds": { "type": "array", "description": "Department IDs assigned to a supervisor (max 40)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "email", "displayName", "role", "accountStatus", "assignedDepartmentIds", "createdAt", "updatedAt"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Production kitchen department assigned to a supervisor.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Department display name." },
+        "supervisorId": { "type": "string", "description": "Assigned supervisor Firebase UID or initial key." },
+        "supervisorName": { "type": "string", "description": "Assigned supervisor display name." },
+        "active": { "type": "boolean", "description": "Whether department is active." },
+        "sortOrder": { "type": "integer", "description": "Display sort index." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "supervisorId", "supervisorName", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Production staff member linked to a department and supervisor with transfer history.",
+      "type": "object",
+      "properties": {
+        "employeeNumber": { "type": "string", "description": "Internal employee badge number." },
+        "name": { "type": "string", "description": "Employee full name." },
+        "departmentId": { "type": "string", "description": "Current department document ID." },
+        "departmentName": { "type": "string", "description": "Denormalized department name." },
+        "supervisorId": { "type": "string", "description": "Denormalized supervisor ID for scoped list queries." },
+        "supervisorName": { "type": "string", "description": "Denormalized supervisor name." },
+        "active": { "type": "boolean", "description": "Active employment status." },
+        "hireDate": { "type": "string", "description": "Optional hire date YYYY-MM-DD." },
+        "transferHistory": { "type": "array", "description": "Bounded list of historical transfer log entries (max 50)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["employeeNumber", "name", "departmentId", "departmentName", "supervisorId", "supervisorName", "active", "transferHistory", "createdAt", "updatedAt"]
+    },
+    "EvaluationCriterion": {
+      "title": "EvaluationCriterion",
+      "description": "Configurable daily evaluation standard (default 10 criteria).",
+      "type": "object",
+      "properties": {
+        "orderIndex": { "type": "integer", "description": "Display sequence number." },
+        "title": { "type": "string", "description": "Criterion title." },
+        "description": { "type": "string", "description": "Optional guidance text." },
+        "weightPoints": { "type": "integer", "description": "Score weight (default 10)." },
+        "active": { "type": "boolean", "description": "Whether criterion is active." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["orderIndex", "title", "description", "weightPoints", "active", "createdAt", "updatedAt"]
+    },
+    "DailyEvaluation": {
+      "title": "DailyEvaluation",
+      "description": "Independent daily evaluation record keyed as {employeeId}_{evaluationDate} to prevent duplicates.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string" },
+        "employeeNumber": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "departmentId": { "type": "string" },
+        "departmentName": { "type": "string" },
+        "supervisorId": { "type": "string" },
+        "supervisorName": { "type": "string" },
+        "evaluationDate": { "type": "string", "description": "YYYY-MM-DD" },
+        "monthKey": { "type": "string", "description": "YYYY-MM" },
+        "weekKey": { "type": "string", "description": "YYYY-Www" },
+        "criterionResults": { "type": "array", "description": "Criterion scores and mandatory reasons for FAIL/NA." },
+        "totalPossiblePoints": { "type": "integer" },
+        "totalEarnedPoints": { "type": "integer" },
+        "percentageScore": { "type": "number" },
+        "scoreOutOfTen": { "type": "number" },
+        "generalNotes": { "type": "string" },
+        "revisionCount": { "type": "integer" },
+        "lastEditReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["employeeId", "employeeNumber", "employeeName", "departmentId", "departmentName", "supervisorId", "supervisorName", "evaluationDate", "monthKey", "weekKey", "criterionResults", "totalPossiblePoints", "totalEarnedPoints", "percentageScore", "scoreOutOfTen", "generalNotes", "revisionCount", "createdAt", "updatedAt"]
+    },
+    "IncentiveRecord": {
+      "title": "IncentiveRecord",
+      "description": "Monthly incentive nomination and approval record keyed as {employeeId}_{monthKey}.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string" },
+        "employeeNumber": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "departmentId": { "type": "string" },
+        "departmentName": { "type": "string" },
+        "supervisorId": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "averagePercentage": { "type": "number" },
+        "averageOutOfTen": { "type": "number" },
+        "evaluatedDaysCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["NOMINATED", "UNDER_REVIEW", "APPROVED", "REJECTED"] },
+        "hrRecommendation": { "type": "string" },
+        "managerNote": { "type": "string" },
+        "supervisorNote": { "type": "string" },
+        "decisionReason": { "type": "string" },
+        "nominatedByUid": { "type": "string" },
+        "nominatedByName": { "type": "string" },
+        "decidedByUid": { "type": "string" },
+        "decidedByName": { "type": "string" },
+        "proposedRewardAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["employeeId", "employeeNumber", "employeeName", "departmentId", "departmentName", "supervisorId", "monthKey", "averagePercentage", "averageOutOfTen", "evaluatedDaysCount", "status", "hrRecommendation", "managerNote", "supervisorNote", "decisionReason", "nominatedByUid", "nominatedByName", "decidedByUid", "decidedByName", "proposedRewardAmount", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable append-only operational audit record.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "actionType": { "type": "string" },
+        "targetCollection": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["actorUid", "actorName", "actorRole", "actionType", "targetCollection", "targetId", "summary", "reason", "createdAt"]
+    },
+    "AppPolicy": {
+      "title": "AppPolicy",
+      "description": "System grading thresholds and incentive policy settings.",
+      "type": "object",
+      "properties": {
+        "excellentMinPercent": { "type": "number" },
+        "veryGoodMinPercent": { "type": "number" },
+        "goodMinPercent": { "type": "number" },
+        "needsImprovementBelow": { "type": "number" },
+        "incentiveMinMonthlyAvg": { "type": "number" },
+        "incentiveMinEvalDays": { "type": "integer" },
+        "defaultRewardAmount": { "type": "number" },
+        "allowSupervisorSameDayEdit": { "type": "boolean" },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["excellentMinPercent", "veryGoodMinPercent", "goodMinPercent", "needsImprovementBelow", "incentiveMinMonthlyAvg", "incentiveMinEvalDays", "defaultRewardAmount", "allowSupervisorSameDayEdit", "updatedByUid", "updatedAt"]
+    },
+    "SavedReport": {
+      "title": "SavedReport",
+      "description": "Immutable cloud-saved monthly performance report snapshot archived by Admin, PM, or HR.",
+      "type": "object",
+      "properties": {
+        "monthKey": { "type": "string", "description": "YYYY-MM" },
+        "title": { "type": "string" },
+        "scopeLabel": { "type": "string" },
+        "totalEmployees": { "type": "integer" },
+        "totalEvaluations": { "type": "integer" },
+        "averagePercent": { "type": "number" },
+        "topDepartmentName": { "type": "string" },
+        "topEmployeeName": { "type": "string" },
+        "summaryText": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdByRole": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["monthKey", "title", "scopeLabel", "totalEmployees", "totalEvaluations", "averagePercent", "topDepartmentName", "topEmployeeName", "summaryText", "createdByUid", "createdByName", "createdByRole", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Authorized user accounts and RBAC metadata."
+    },
+    "/departments/{deptId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "Production kitchen departments assigned to supervisors."
+    },
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Production employees with denormalized supervisor scope and transfer history."
+    },
+    "/evaluationCriteria/{criterionId}": {
+      "schema": { "$ref": "#/entities/EvaluationCriterion" },
+      "description": "Configurable daily evaluation criteria."
+    },
+    "/dailyEvaluations/{evalId}": {
+      "schema": { "$ref": "#/entities/DailyEvaluation" },
+      "description": "Daily employee evaluations with composite key {employeeId}_{evaluationDate}."
+    },
+    "/incentives/{incentiveId}": {
+      "schema": { "$ref": "#/entities/IncentiveRecord" },
+      "description": "Monthly incentive nominations and approvals."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable append-only operational audit trail."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppPolicy" },
+      "description": "Global grading and incentive policy configuration."
+    },
+    "/savedReports/{reportId}": {
+      "schema": { "$ref": "#/entities/SavedReport" },
+      "description": "Immutable cloud-archived monthly report snapshots synced across authorized devices."
+    }
+  }
+}

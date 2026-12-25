@@ -1,0 +1,571 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        request.auth.token.email == 'haythamjiyash@gmail.com' &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true;
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function myUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function myRole() {
+      let bootAdmin = isBootstrappedAdmin();
+      let uExists = !bootAdmin && isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      let u = uExists ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data : null;
+      return bootAdmin ? 'admin'
+        : (u != null && u.accountStatus == 'ACTIVE') ? u.role
+        : '';
+    }
+
+    function isActiveUser() {
+      return hasUserDoc() && myUserData().accountStatus == 'ACTIVE';
+    }
+
+    function isAdmin() {
+      return myRole() == 'admin';
+    }
+
+    function isProductionManager() {
+      return myRole() == 'production_manager';
+    }
+
+    function isSupervisor() {
+      return myRole() == 'supervisor';
+    }
+
+    function isHr() {
+      return myRole() == 'hr';
+    }
+
+    function isAnyActiveRole() {
+      return myRole() in ['admin', 'production_manager', 'supervisor', 'hr'];
+    }
+
+    function myRoleLabel() {
+      let r = myRole();
+      return r == 'admin' ? 'مدير النظام'
+        : r == 'production_manager' ? 'مدير الإنتاج'
+        : r == 'supervisor' ? 'مشرف القسم'
+        : r == 'hr' ? 'الموارد البشرية'
+        : '';
+    }
+
+    function isDepartmentSupervisor(deptId) {
+      return isSupervisor() &&
+        exists(/databases/$(database)/documents/departments/$(deptId)) &&
+        get(/databases/$(database)/documents/departments/$(deptId)).data.supervisorId == request.auth.uid;
+    }
+
+    function employeeMatchesDeptAndSupervisor(empId, deptId, supId) {
+      return exists(/databases/$(database)/documents/employees/$(empId)) &&
+        get(/databases/$(database)/documents/employees/$(empId)).data.departmentId == deptId &&
+        get(/databases/$(database)/documents/employees/$(empId)).data.supervisorId == supId;
+    }
+
+    function supervisorSameDayEditAllowed() {
+      return !exists(/databases/$(database)/documents/settings/app_policy) ||
+        get(/databases/$(database)/documents/settings/app_policy).data.allowSupervisorSameDayEdit == true;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidRole(r) {
+      return r in ['admin', 'production_manager', 'supervisor', 'hr'];
+    }
+
+    function isValidAccountStatus(s) {
+      return s in ['PENDING', 'ACTIVE', 'SUSPENDED'];
+    }
+
+    // 3. Entity Schema Validators
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        isValidRole(data.role) &&
+        isValidAccountStatus(data.accountStatus) &&
+        data.assignedDepartmentIds is list && data.assignedDepartmentIds.size() <= 40 &&
+        (data.assignedDepartmentIds.size() == 0 || data.assignedDepartmentIds[0] is string) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDepartment(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.supervisorId is string && data.supervisorId.size() <= 128 &&
+        data.supervisorName is string && data.supervisorName.size() >= 1 && data.supervisorName.size() <= 120 &&
+        data.active is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEmployee(data) {
+      return data.employeeNumber is string && data.employeeNumber.size() >= 1 && data.employeeNumber.size() <= 40 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.departmentId is string && data.departmentId.size() >= 1 && data.departmentId.size() <= 128 &&
+        data.departmentName is string && data.departmentName.size() >= 1 && data.departmentName.size() <= 120 &&
+        data.supervisorId is string && data.supervisorId.size() <= 128 &&
+        data.supervisorName is string && data.supervisorName.size() >= 1 && data.supervisorName.size() <= 120 &&
+        data.active is bool &&
+        (!('hireDate' in data) || (data.hireDate is string && data.hireDate.size() <= 20)) &&
+        data.transferHistory is list && data.transferHistory.size() <= 50 &&
+        (data.transferHistory.size() == 0 || data.transferHistory[0] is string) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCriterion(data) {
+      return data.orderIndex is int && data.orderIndex >= 1 && data.orderIndex <= 50 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() <= 300 &&
+        data.weightPoints is int && data.weightPoints >= 1 && data.weightPoints <= 100 &&
+        data.active is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyEvaluation(data) {
+      return data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 128 &&
+        data.employeeNumber is string && data.employeeNumber.size() >= 1 && data.employeeNumber.size() <= 40 &&
+        data.employeeName is string && data.employeeName.size() >= 2 && data.employeeName.size() <= 120 &&
+        data.departmentId is string && data.departmentId.size() >= 1 && data.departmentId.size() <= 128 &&
+        data.departmentName is string && data.departmentName.size() >= 1 && data.departmentName.size() <= 120 &&
+        data.supervisorId is string && data.supervisorId.size() >= 1 && data.supervisorId.size() <= 128 &&
+        data.supervisorName is string && data.supervisorName.size() >= 1 && data.supervisorName.size() <= 120 &&
+        data.evaluationDate is string && data.evaluationDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.monthKey is string && data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+        data.weekKey is string && data.weekKey.size() >= 6 && data.weekKey.size() <= 12 &&
+        data.criterionResults is list && data.criterionResults.size() >= 1 && data.criterionResults.size() <= 20 &&
+        data.criterionResults[0] is map &&
+        data.totalPossiblePoints is int && data.totalPossiblePoints >= 0 && data.totalPossiblePoints <= 1000 &&
+        data.totalEarnedPoints is int && data.totalEarnedPoints >= 0 && data.totalEarnedPoints <= data.totalPossiblePoints &&
+        data.percentageScore is number && data.percentageScore >= 0 && data.percentageScore <= 100 &&
+        data.scoreOutOfTen is number && data.scoreOutOfTen >= 0 && data.scoreOutOfTen <= 10 &&
+        data.generalNotes is string && data.generalNotes.size() <= 1000 &&
+        data.revisionCount is int && data.revisionCount >= 0 && data.revisionCount <= 100 &&
+        (!('lastEditReason' in data) || (data.lastEditReason is string && data.lastEditReason.size() <= 500)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidIncentive(data) {
+      return data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 128 &&
+        data.employeeNumber is string && data.employeeNumber.size() >= 1 && data.employeeNumber.size() <= 40 &&
+        data.employeeName is string && data.employeeName.size() >= 2 && data.employeeName.size() <= 120 &&
+        data.departmentId is string && data.departmentId.size() >= 1 && data.departmentId.size() <= 128 &&
+        data.departmentName is string && data.departmentName.size() >= 1 && data.departmentName.size() <= 120 &&
+        data.supervisorId is string && data.supervisorId.size() <= 128 &&
+        data.monthKey is string && data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+        data.averagePercentage is number && data.averagePercentage >= 0 && data.averagePercentage <= 100 &&
+        data.averageOutOfTen is number && data.averageOutOfTen >= 0 && data.averageOutOfTen <= 10 &&
+        data.evaluatedDaysCount is int && data.evaluatedDaysCount >= 0 && data.evaluatedDaysCount <= 31 &&
+        data.status in ['NOMINATED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'] &&
+        data.hrRecommendation is string && data.hrRecommendation.size() <= 1000 &&
+        data.managerNote is string && data.managerNote.size() <= 1000 &&
+        data.supervisorNote is string && data.supervisorNote.size() <= 1000 &&
+        data.decisionReason is string && data.decisionReason.size() <= 1000 &&
+        data.nominatedByUid is string && data.nominatedByUid.size() >= 1 && data.nominatedByUid.size() <= 128 &&
+        data.nominatedByName is string && data.nominatedByName.size() >= 1 && data.nominatedByName.size() <= 120 &&
+        data.decidedByUid is string && data.decidedByUid.size() <= 128 &&
+        data.decidedByName is string && data.decidedByName.size() <= 120 &&
+        data.proposedRewardAmount is number && data.proposedRewardAmount >= 0 && data.proposedRewardAmount <= 1000000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120 &&
+        data.actorRole is string && data.actorRole.size() >= 2 && data.actorRole.size() <= 40 &&
+        data.actionType is string && data.actionType.size() >= 2 && data.actionType.size() <= 60 &&
+        data.targetCollection is string && data.targetCollection.size() >= 2 && data.targetCollection.size() <= 60 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 500 &&
+        data.reason is string && data.reason.size() <= 500 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAppPolicy(data) {
+      return data.excellentMinPercent is number && data.excellentMinPercent >= 0 && data.excellentMinPercent <= 100 &&
+        data.veryGoodMinPercent is number && data.veryGoodMinPercent >= 0 && data.veryGoodMinPercent <= 100 &&
+        data.goodMinPercent is number && data.goodMinPercent >= 0 && data.goodMinPercent <= 100 &&
+        data.needsImprovementBelow is number && data.needsImprovementBelow >= 0 && data.needsImprovementBelow <= 100 &&
+        data.incentiveMinMonthlyAvg is number && data.incentiveMinMonthlyAvg >= 0 && data.incentiveMinMonthlyAvg <= 100 &&
+        data.incentiveMinEvalDays is int && data.incentiveMinEvalDays >= 1 && data.incentiveMinEvalDays <= 31 &&
+        data.defaultRewardAmount is number && data.defaultRewardAmount >= 0 && data.defaultRewardAmount <= 1000000 &&
+        data.allowSupervisorSameDayEdit is bool &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedReport(data) {
+      return data.monthKey is string && data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.scopeLabel is string && data.scopeLabel.size() >= 2 && data.scopeLabel.size() <= 80 &&
+        data.totalEmployees is int && data.totalEmployees >= 0 && data.totalEmployees <= 10000 &&
+        data.totalEvaluations is int && data.totalEvaluations >= 0 && data.totalEvaluations <= 100000 &&
+        data.averagePercent is number && data.averagePercent >= 0 && data.averagePercent <= 100 &&
+        data.topDepartmentName is string && data.topDepartmentName.size() <= 120 &&
+        data.topEmployeeName is string && data.topEmployeeName.size() <= 120 &&
+        data.summaryText is string && data.summaryText.size() <= 2000 &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120 &&
+        data.createdByRole is string && data.createdByRole.size() >= 2 && data.createdByRole.size() <= 40 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // 4. Collection Rules — Multi-Level RBAC Matrix (4 strict roles only):
+    //    - admin:              Full management (users, depts, employees, criteria, policy, evals, incentives, read auditLogs).
+    //                          Cannot self-modify own role/status, cannot alter/delete auditLogs, cannot delete records.
+    //    - production_manager: Read all operational data & auditLogs; revise evals w/ reason; decide/note incentives.
+    //                          Cannot manage users, depts, employees, criteria, or policy.
+    //    - supervisor:         Read/create/time-bound-edit ONLY assigned dept/employees/evals; add supervisorNote on incentives.
+    //                          Cannot read other depts, users list, or auditLogs; cannot manage staff or approve incentives.
+    //    - hr:                 Read all operational data & auditLogs; nominate/review incentives (NOMINATED/UNDER_REVIEW only).
+    //                          Cannot create/edit evals, manage staff/criteria/policy/users, or approve/reject incentives.
+    //    - PENDING/SUSPENDED:  Zero operational access; cannot self-activate or modify permissions.
+
+    // USERS (PII isolated to owner, admin, production_manager, hr)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) &&
+        (request.auth.uid == userId || isAdmin() || isProductionManager() || isHr());
+
+      allow list: if isSignedIn() && (isAdmin() || isProductionManager() || isHr());
+
+      allow create: if isSignedIn() && isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().keys().hasAll(['userId', 'email', 'displayName', 'role', 'accountStatus', 'assignedDepartmentIds', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'email', 'displayName', 'role', 'accountStatus', 'assignedDepartmentIds', 'createdAt', 'updatedAt']) &&
+        incoming().userId == userId &&
+        (
+          // Bootstrapped admin self-creation with verified email
+          (request.auth.uid == userId && isBootstrappedAdmin() && incoming().role == 'admin' && incoming().accountStatus == 'ACTIVE') ||
+          // Admin creating a user record
+          isAdmin() ||
+          // Pending access request (zero privileges until Admin activates; verified email required)
+          (request.auth.uid == userId &&
+            incoming().accountStatus == 'PENDING' &&
+            incoming().role == 'supervisor' &&
+            incoming().assignedDepartmentIds.size() == 0 &&
+            'email' in request.auth.token &&
+            incoming().email == request.auth.token.email &&
+            'email_verified' in request.auth.token &&
+            request.auth.token.email_verified == true)
+        );
+
+      allow update: if isSignedIn() && isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Admin manages other users; NO user (including Admin) may alter their own role or accountStatus
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'accountStatus', 'assignedDepartmentIds', 'updatedAt']) &&
+            (request.auth.uid != userId || (incoming().role == existing().role && incoming().accountStatus == existing().accountStatus))) ||
+          // Active/Pending owner may update displayName only (SUSPENDED users blocked from all writes)
+          (request.auth.uid == userId &&
+            existing().accountStatus != 'SUSPENDED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+
+      // Historical preservation: disabling accounts uses accountStatus = 'SUSPENDED'
+      allow delete: if false;
+    }
+
+    // DEPARTMENTS
+    match /departments/{deptId} {
+      allow get: if isSignedIn() && isValidId(deptId) &&
+        (isAdmin() || isProductionManager() || isHr() ||
+          (isSupervisor() && existing().supervisorId == request.auth.uid));
+
+      allow list: if isSignedIn() &&
+        (isAdmin() || isProductionManager() || isHr() ||
+          (isSupervisor() && resource.data.supervisorId == request.auth.uid));
+
+      allow create: if isSignedIn() && isValidId(deptId) &&
+        isValidDepartment(incoming()) &&
+        incoming().keys().hasAll(['name', 'supervisorId', 'supervisorName', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'supervisorId', 'supervisorName', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        isAdmin();
+
+      allow update: if isSignedIn() && isValidId(deptId) &&
+        isValidDepartment(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'supervisorId', 'supervisorName', 'active', 'sortOrder', 'updatedAt']) &&
+        isAdmin();
+
+      allow delete: if false;
+    }
+
+    // EMPLOYEES
+    match /employees/{employeeId} {
+      allow get: if isSignedIn() && isValidId(employeeId) &&
+        (isAdmin() || isProductionManager() || isHr() ||
+          (isSupervisor() && existing().supervisorId == request.auth.uid));
+
+      allow list: if isSignedIn() &&
+        (isAdmin() || isProductionManager() || isHr() ||
+          (isSupervisor() && resource.data.supervisorId == request.auth.uid));
+
+      allow create: if isSignedIn() && isValidId(employeeId) &&
+        isValidEmployee(incoming()) &&
+        incoming().keys().hasAll(['employeeNumber', 'name', 'departmentId', 'departmentName', 'supervisorId', 'supervisorName', 'active', 'transferHistory', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['employeeNumber', 'name', 'departmentId', 'departmentName', 'supervisorId', 'supervisorName', 'active', 'hireDate', 'transferHistory', 'createdAt', 'updatedAt']) &&
+        isAdmin() &&
+        exists(/databases/$(database)/documents/departments/$(incoming().departmentId));
+
+      allow update: if isSignedIn() && isValidId(employeeId) &&
+        isValidEmployee(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['employeeNumber', 'name', 'departmentId', 'departmentName', 'supervisorId', 'supervisorName', 'active', 'hireDate', 'transferHistory', 'updatedAt']) &&
+        isAdmin() &&
+        exists(/databases/$(database)/documents/departments/$(incoming().departmentId));
+
+      allow delete: if false;
+    }
+
+    // EVALUATION CRITERIA
+    match /evaluationCriteria/{criterionId} {
+      allow get: if isSignedIn() && isValidId(criterionId) && isAnyActiveRole();
+      allow list: if isSignedIn() && isAnyActiveRole();
+
+      allow create: if isSignedIn() && isValidId(criterionId) &&
+        isValidCriterion(incoming()) &&
+        incoming().keys().hasAll(['orderIndex', 'title', 'description', 'weightPoints', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['orderIndex', 'title', 'description', 'weightPoints', 'active', 'createdAt', 'updatedAt']) &&
+        isAdmin();
+
+      allow update: if isSignedIn() && isValidId(criterionId) &&
+        isValidCriterion(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'title', 'description', 'weightPoints', 'active', 'updatedAt']) &&
+        isAdmin();
+
+      allow delete: if false;
+    }
+
+    // DAILY EVALUATIONS (Composite key {employeeId}_{evaluationDate} prevents duplicates)
+    match /dailyEvaluations/{evalId} {
+      allow get: if isSignedIn() && isValidId(evalId) &&
+        (isAdmin() || isProductionManager() || isHr() ||
+          (isSupervisor() && existing().supervisorId == request.auth.uid));
+
+      allow list: if isSignedIn() &&
+        (isAdmin() || isProductionManager() || isHr() ||
+          (isSupervisor() && resource.data.supervisorId == request.auth.uid));
+
+      allow create: if isSignedIn() && isValidId(evalId) &&
+        isValidDailyEvaluation(incoming()) &&
+        incoming().keys().hasAll(['employeeId', 'employeeNumber', 'employeeName', 'departmentId', 'departmentName', 'supervisorId', 'supervisorName', 'evaluationDate', 'monthKey', 'weekKey', 'criterionResults', 'totalPossiblePoints', 'totalEarnedPoints', 'percentageScore', 'scoreOutOfTen', 'generalNotes', 'revisionCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['employeeId', 'employeeNumber', 'employeeName', 'departmentId', 'departmentName', 'supervisorId', 'supervisorName', 'evaluationDate', 'monthKey', 'weekKey', 'criterionResults', 'totalPossiblePoints', 'totalEarnedPoints', 'percentageScore', 'scoreOutOfTen', 'generalNotes', 'revisionCount', 'lastEditReason', 'createdAt', 'updatedAt']) &&
+        evalId == (incoming().employeeId + '_' + incoming().evaluationDate) &&
+        incoming().monthKey == incoming().evaluationDate[0:7] &&
+        incoming().revisionCount == 0 &&
+        exists(/databases/$(database)/documents/employees/$(incoming().employeeId)) &&
+        exists(/databases/$(database)/documents/departments/$(incoming().departmentId)) &&
+        get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.departmentId == incoming().departmentId &&
+        (
+          isAdmin() ||
+          (isSupervisor() &&
+            incoming().supervisorId == request.auth.uid &&
+            get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.supervisorId == request.auth.uid &&
+            get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.active == true &&
+            isDepartmentSupervisor(incoming().departmentId))
+        );
+
+      allow update: if isSignedIn() && isValidId(evalId) &&
+        isValidDailyEvaluation(incoming()) &&
+        incoming().employeeId == existing().employeeId &&
+        incoming().employeeNumber == existing().employeeNumber &&
+        incoming().departmentId == existing().departmentId &&
+        incoming().supervisorId == existing().supervisorId &&
+        incoming().evaluationDate == existing().evaluationDate &&
+        incoming().monthKey == existing().monthKey &&
+        incoming().weekKey == existing().weekKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().revisionCount == existing().revisionCount + 1 &&
+        'lastEditReason' in incoming() && incoming().lastEditReason.size() >= 3 &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['criterionResults', 'totalPossiblePoints', 'totalEarnedPoints', 'percentageScore', 'scoreOutOfTen', 'generalNotes', 'revisionCount', 'lastEditReason', 'updatedAt']) &&
+        (
+          isAdmin() ||
+          isProductionManager() ||
+          (isSupervisor() &&
+            existing().supervisorId == request.auth.uid &&
+            isDepartmentSupervisor(existing().departmentId) &&
+            supervisorSameDayEditAllowed() &&
+            (request.time - existing().createdAt) <= duration.value(36, 'h'))
+        );
+
+      // Historical evaluation records may NEVER be deleted
+      allow delete: if false;
+    }
+
+    // INCENTIVES (Composite key {employeeId}_{monthKey})
+    match /incentives/{incentiveId} {
+      allow get: if isSignedIn() && isValidId(incentiveId) &&
+        (isAdmin() || isProductionManager() || isHr() ||
+          (isSupervisor() && existing().supervisorId == request.auth.uid));
+
+      allow list: if isSignedIn() &&
+        (isAdmin() || isProductionManager() || isHr() ||
+          (isSupervisor() && resource.data.supervisorId == request.auth.uid));
+
+      allow create: if isSignedIn() && isValidId(incentiveId) &&
+        isValidIncentive(incoming()) &&
+        incoming().keys().hasAll(['employeeId', 'employeeNumber', 'employeeName', 'departmentId', 'departmentName', 'supervisorId', 'monthKey', 'averagePercentage', 'averageOutOfTen', 'evaluatedDaysCount', 'status', 'hrRecommendation', 'managerNote', 'supervisorNote', 'decisionReason', 'nominatedByUid', 'nominatedByName', 'decidedByUid', 'decidedByName', 'proposedRewardAmount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['employeeId', 'employeeNumber', 'employeeName', 'departmentId', 'departmentName', 'supervisorId', 'monthKey', 'averagePercentage', 'averageOutOfTen', 'evaluatedDaysCount', 'status', 'hrRecommendation', 'managerNote', 'supervisorNote', 'decisionReason', 'nominatedByUid', 'nominatedByName', 'decidedByUid', 'decidedByName', 'proposedRewardAmount', 'createdAt', 'updatedAt']) &&
+        incentiveId == (incoming().employeeId + '_' + incoming().monthKey) &&
+        incoming().status == 'NOMINATED' &&
+        incoming().nominatedByUid == request.auth.uid &&
+        incoming().decidedByUid == '' &&
+        incoming().decidedByName == '' &&
+        incoming().decisionReason == '' &&
+        incoming().managerNote == '' &&
+        incoming().supervisorNote == '' &&
+        employeeMatchesDeptAndSupervisor(incoming().employeeId, incoming().departmentId, incoming().supervisorId) &&
+        (isHr() || isAdmin());
+
+      allow update: if isSignedIn() && isValidId(incentiveId) &&
+        isValidIncentive(incoming()) &&
+        incoming().employeeId == existing().employeeId &&
+        incoming().monthKey == existing().monthKey &&
+        incoming().nominatedByUid == existing().nominatedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        canUpdateIncentive(myRole(), incoming(), existing());
+
+      allow delete: if false;
+    }
+
+    function isDeptSup(deptId) {
+      return exists(/databases/$(database)/documents/departments/$(deptId)) &&
+        get(/databases/$(database)/documents/departments/$(deptId)).data.supervisorId == request.auth.uid;
+    }
+
+    function canUpdateIncentive(role, data, prev) {
+      let changed = data.diff(prev).affectedKeys();
+      let isPrevTerminal = prev.status in ['APPROVED', 'REJECTED'];
+      let isNextTerminal = data.status in ['APPROVED', 'REJECTED'];
+      return (
+        // Admin override (decision attribution enforced when setting terminal status)
+        (role == 'admin' &&
+          changed.hasOnly(['status', 'hrRecommendation', 'managerNote', 'supervisorNote', 'decisionReason', 'decidedByUid', 'decidedByName', 'proposedRewardAmount', 'updatedAt']) &&
+          (
+            !changed.hasAny(['status', 'decidedByUid', 'decidedByName']) ||
+            !isNextTerminal ||
+            (data.decidedByUid == request.auth.uid && data.decisionReason.size() >= 2)
+          )) ||
+        // Production Manager: note/review or approve/reject non-terminal nominations with attribution & reason
+        (role == 'production_manager' &&
+          !isPrevTerminal &&
+          changed.hasOnly(['status', 'managerNote', 'decisionReason', 'decidedByUid', 'decidedByName', 'updatedAt']) &&
+          (
+            (isNextTerminal && data.decidedByUid == request.auth.uid && data.decisionReason.size() >= 2) ||
+            (!isNextTerminal &&
+              data.decidedByUid == prev.decidedByUid &&
+              data.decidedByName == prev.decidedByName &&
+              data.decisionReason == prev.decisionReason)
+          )) ||
+        // HR: update recommendation, proposed amount, or move to UNDER_REVIEW before terminal decision
+        (role == 'hr' &&
+          !isPrevTerminal &&
+          data.status in ['NOMINATED', 'UNDER_REVIEW'] &&
+          changed.hasOnly(['status', 'hrRecommendation', 'proposedRewardAmount', 'updatedAt'])) ||
+        // Supervisor: can only add supervisorNote on their own active dept employees before terminal decision
+        (role == 'supervisor' &&
+          prev.supervisorId == request.auth.uid &&
+          isDeptSup(prev.departmentId) &&
+          !isPrevTerminal &&
+          changed.hasOnly(['supervisorNote', 'updatedAt']))
+      );
+    }
+
+    // AUDIT LOGS (Immutable append-only; actorUid & actorRole bound to authenticated caller)
+    match /auditLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && myRole() in ['admin', 'production_manager', 'hr'];
+      allow list: if isSignedIn() && myRole() in ['admin', 'production_manager', 'hr'];
+
+      allow create: if isSignedIn() && isValidId(logId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().keys().hasAll(['actorUid', 'actorName', 'actorRole', 'actionType', 'targetCollection', 'targetId', 'summary', 'reason', 'createdAt']) &&
+        incoming().keys().hasOnly(['actorUid', 'actorName', 'actorRole', 'actionType', 'targetCollection', 'targetId', 'summary', 'reason', 'createdAt']) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().actorRole == myRoleLabel() &&
+        isAnyActiveRole();
+
+      allow update, delete: if false;
+    }
+
+    // SYSTEM POLICY SETTINGS (Admin-only writes; updatedByUid bound to caller)
+    match /settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId) && isAnyActiveRole();
+      allow list: if isSignedIn() && isAnyActiveRole();
+
+      allow create: if isSignedIn() && isValidId(settingId) &&
+        isValidAppPolicy(incoming()) &&
+        incoming().keys().hasAll(['excellentMinPercent', 'veryGoodMinPercent', 'goodMinPercent', 'needsImprovementBelow', 'incentiveMinMonthlyAvg', 'incentiveMinEvalDays', 'defaultRewardAmount', 'allowSupervisorSameDayEdit', 'updatedByUid', 'updatedAt']) &&
+        incoming().keys().hasOnly(['excellentMinPercent', 'veryGoodMinPercent', 'goodMinPercent', 'needsImprovementBelow', 'incentiveMinMonthlyAvg', 'incentiveMinEvalDays', 'defaultRewardAmount', 'allowSupervisorSameDayEdit', 'updatedByUid', 'updatedAt']) &&
+        incoming().updatedByUid == request.auth.uid &&
+        isAdmin();
+
+      allow update: if isSignedIn() && isValidId(settingId) &&
+        isValidAppPolicy(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['excellentMinPercent', 'veryGoodMinPercent', 'goodMinPercent', 'needsImprovementBelow', 'incentiveMinMonthlyAvg', 'incentiveMinEvalDays', 'defaultRewardAmount', 'allowSupervisorSameDayEdit', 'updatedByUid', 'updatedAt']) &&
+        incoming().updatedByUid == request.auth.uid &&
+        isAdmin();
+
+      allow delete: if false;
+    }
+
+    // SAVED MONTHLY REPORT SNAPSHOTS (Admin/PM/HR read & create; immutable archive)
+    match /savedReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && myRole() in ['admin', 'production_manager', 'hr'];
+      allow list: if isSignedIn() && myRole() in ['admin', 'production_manager', 'hr'];
+
+      allow create: if isSignedIn() && isValidId(reportId) &&
+        isValidSavedReport(incoming()) &&
+        incoming().keys().hasAll(['monthKey', 'title', 'scopeLabel', 'totalEmployees', 'totalEvaluations', 'averagePercent', 'topDepartmentName', 'topEmployeeName', 'summaryText', 'createdByUid', 'createdByName', 'createdByRole', 'createdAt']) &&
+        incoming().keys().hasOnly(['monthKey', 'title', 'scopeLabel', 'totalEmployees', 'totalEvaluations', 'averagePercent', 'topDepartmentName', 'topEmployeeName', 'summaryText', 'createdByUid', 'createdByName', 'createdByRole', 'createdAt']) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdByRole == myRoleLabel() &&
+        myRole() in ['admin', 'production_manager', 'hr'];
+
+      allow update, delete: if false;
+    }
+  }
+}
