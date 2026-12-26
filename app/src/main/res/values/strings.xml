@@ -2,7 +2,7 @@
     <string name="app_name">إنتاج المذاق</string>
     <string name="login_tagline">إنتاج المذاق • فريق الإنتاج والرقابة التشغيلية</string>
     <string name="login_heading">تسجيل الدخول</string>
-    <string name="login_email_placeholder">البريد الإلكتروني (example@domain.com)</string>
+    <string name="login_email_placeholder">البريد الإلكتروني (\u200Eexample@domain.com\u200E)</string>
     <string name="login_password_placeholder">كلمة المرور (6 أحرف أو أرقام فأكثر)</string>
     <string name="login_submit_button">الدخول</string>
     <string name="login_forgot_password">نسيت كلمة المرور؟</string>

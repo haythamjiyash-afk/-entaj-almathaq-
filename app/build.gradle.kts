@@ -80,6 +80,35 @@ secrets {
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
+// Preflight check to stop CI / explicit builds immediately when Firebase config is missing.
+val verifyFirebaseConfig = tasks.register("verifyFirebaseConfig") {
+  group = "verification"
+  description = "Verifies app/google-services.json exists and matches applicationId without printing secrets."
+  val configFile = layout.projectDirectory.file("google-services.json")
+  val expectedPackage = "com.aistudio.productionteam.ymntst"
+  doLast {
+    val file = configFile.asFile
+    if (!file.isFile || file.length() == 0L) {
+      throw GradleException(
+        "Missing app/google-services.json. Provide it in app/ or via the GOOGLE_SERVICES_JSON GitHub Secret before building."
+      )
+    }
+    val text = file.readText(Charsets.UTF_8)
+    if (!text.contains("\"$expectedPackage\"")) {
+      throw GradleException(
+        "app/google-services.json does not contain a Firebase client for $expectedPackage."
+      )
+    }
+    logger.lifecycle("Firebase configuration preflight check: OK ($expectedPackage).")
+  }
+}
+
+if (providers.gradleProperty("requireFirebaseConfig").orNull == "true") {
+  tasks.matching { it.name == "preDebugBuild" || it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyFirebaseConfig)
+  }
+}
+
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {

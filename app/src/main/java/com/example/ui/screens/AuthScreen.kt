@@ -307,7 +307,7 @@ fun AuthScreen(
                                     text = stringResource(id = R.string.login_email_placeholder),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = TajawalFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.5.sp,
                                     ),
                                     color = LoginMutedBrown,
                                     maxLines = 1,
@@ -365,7 +365,7 @@ fun AuthScreen(
                                     text = stringResource(id = R.string.login_password_placeholder),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = TajawalFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.5.sp,
                                     ),
                                     color = LoginMutedBrown,
                                     maxLines = 1,

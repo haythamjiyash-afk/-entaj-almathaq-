@@ -99,46 +99,7 @@ jobs:
       - name: Restore and validate google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          python3 - <<'PY'
-          import base64, json, os, sys
-
-          target = "app/google-services.json"
-          secret = os.environ.get("GOOGLE_SERVICES_JSON", "")
-          pkg = "com.aistudio.productionteam.ymntst"
-
-          if not os.path.isfile(target):
-              raw = secret.lstrip("\ufeff").strip()
-              if not raw:
-                  print("::error::app/google-services.json is missing and GOOGLE_SERVICES_JSON GitHub Secret is empty. Refusing to build an APK without Firebase config.")
-                  sys.exit(1)
-              if raw.startswith("{"):
-                  data = raw
-              else:
-                  try:
-                      compact = "".join(raw.split())
-                      data = base64.b64decode(compact).decode("utf-8").lstrip("\ufeff").strip()
-                  except Exception as e:
-                      print(f"::error::Failed to decode GOOGLE_SERVICES_JSON secret as Base64: {e}")
-                      sys.exit(1)
-              os.makedirs(os.path.dirname(target), exist_ok=True)
-              with open(target, "w", encoding="utf-8") as f:
-                  f.write(data + "\n")
-              print("Restored app/google-services.json from GOOGLE_SERVICES_JSON secret.")
-          else:
-              print("Found app/google-services.json in repository.")
-
-          with open(target, "r", encoding="utf-8") as f:
-              parsed = json.load(f)
-          pkgs = [
-              c.get("client_info", {}).get("android_client_info", {}).get("package_name", "")
-              for c in parsed.get("client", [])
-          ]
-          if pkg not in pkgs:
-              print(f"::error::app/google-services.json does not contain a client for {pkg}. Found: {pkgs}")
-              sys.exit(1)
-          print(f"Validated app/google-services.json contains client for {pkg}.")
-          PY
+        run: python3 scripts/prepare_google_services.py --cleanup-marker /tmp/.gs_from_secret
 
       - name: Ensure gradlew is executable
         run: chmod +x gradlew
@@ -146,7 +107,7 @@ jobs:
       - name: Build Debug APK
         run: |
           set -o pipefail
-          if ! ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
+          if ! ./gradlew :app:assembleDebug -PrequireFirebaseConfig=true --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
             echo "================ ERROR SUMMARY ================"
             grep -E "FAILURE:|What went wrong:|Execution failed for task|Caused by:|> .*|e: " /tmp/gradle-build.log | head -n 45 || true
             echo "==============================================="
@@ -176,10 +137,14 @@ jobs:
           "$BUILD_TOOLS/zipalign" -c -v 4 "$APK_PATH" | tail -n 5
           "$BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK_PATH" | tail -n 5
           "$BUILD_TOOLS/aapt2" dump badging "$APK_PATH" | grep -E "package:|sdkVersion|targetSdk|application:"
-          "$BUILD_TOOLS/aapt2" dump resources "$APK_PATH" | grep -E "string/(google_app_id|default_web_client_id|google_api_key)" || {
-            echo "::error::Firebase resources (google_app_id / default_web_client_id) are missing from APK!"
-            exit 1
-          }
+          RES_DUMP="$("$BUILD_TOOLS/aapt2" dump resources "$APK_PATH")"
+          for key in "string/google_app_id" "string/default_web_client_id" "string/google_api_key" "string/project_id"; do
+            if ! printf '%s\n' "$RES_DUMP" | grep -q "$key"; then
+              echo "::error::Required Firebase resource '$key' is missing from APK!"
+              exit 1
+            fi
+          done
+          echo "Firebase resources embedded in APK: OK (values hidden)."
           unzip -l "$APK_PATH" | grep -E '\.dex$' || true
 
       - name: Upload app-debug.apk artifact
@@ -189,3 +154,12 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Clean up temporary secret files
+        if: always()
+        run: |
+          if [ -f /tmp/.gs_from_secret ]; then
+            rm -f app/google-services.json /tmp/.gs_from_secret
+            echo "Removed temporary app/google-services.json restored from secret."
+          fi
+          rm -f /tmp/gradle-build.log
