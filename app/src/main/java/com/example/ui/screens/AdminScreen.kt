@@ -410,6 +410,7 @@ private fun PolicyEditorCard(
                                     excellentMinPercent = exc,
                                     veryGoodMinPercent = vg,
                                     goodMinPercent = gd,
+                                    needsImprovementBelow = minOf(policy.needsImprovementBelow, (gd - 1.0).coerceAtLeast(0.0)),
                                     incentiveMinMonthlyAvg = inc,
                                     defaultRewardAmount = rew,
                                     allowSupervisorSameDayEdit = allowSameDayEdit,
@@ -526,6 +527,7 @@ private fun EditUserDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(role, status, selectedDepts.toList()) },
+                enabled = !isSelf,
                 colors = ButtonDefaults.buttonColors(containerColor = YemeniCrimson),
             ) {
                 Icon(Icons.Default.Check, contentDescription = null)

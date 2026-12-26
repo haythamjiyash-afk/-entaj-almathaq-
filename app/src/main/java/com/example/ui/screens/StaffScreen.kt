@@ -687,7 +687,18 @@ private fun DepartmentDialog(
                         }
                     }
                 }
-                OutlinedTextField(value = supName, onValueChange = { supName = it }, label = { Text("اسم المشرف المباشر *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = supName,
+                    onValueChange = { newText ->
+                        supName = newText
+                        if (users.none { it.userId == supId && it.displayName == newText.trim() }) {
+                            supId = ""
+                        }
+                    },
+                    label = { Text("اسم المشرف المباشر *") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

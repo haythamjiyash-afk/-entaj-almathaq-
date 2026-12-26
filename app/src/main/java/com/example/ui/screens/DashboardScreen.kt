@@ -615,8 +615,8 @@ fun DashboardScreen(
                         border = BorderStroke(1.dp, HomeCardBorder),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                if (canEvaluate) onNavigateToEvaluate(emp)
+                            .clickable(enabled = canEvaluate) {
+                                onNavigateToEvaluate(emp)
                             },
                     ) {
                         Row(

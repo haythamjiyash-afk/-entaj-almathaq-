@@ -34,10 +34,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import com.example.auth.safeCreateCredentialManager
 import com.example.auth.safeGetFirebaseAuth
+import com.example.auth.sendEmailVerification
 import com.example.auth.signOutUser
 import com.example.data.ProductionRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.MainAppScaffold
 import com.example.ui.screens.PendingOrSuspendedScreen
@@ -172,13 +177,57 @@ private fun AuthenticatedShell(
                         strokeWidth = 3.dp,
                     )
                     if (!bootstrapError.isNullOrBlank()) {
+                        var verifyMessage by remember { mutableStateOf<String?>(null) }
                         Spacer(Modifier.height(14.dp))
+                        val needsEmailVerify = !user.isEmailVerified
                         Text(
-                            text = bootstrapError ?: "",
+                            text = if (needsEmailVerify) {
+                                "يرجى تأكيد بريدك الإلكتروني (${user.email}) لتفعيل حسابك والمزامنة السحابية."
+                            } else {
+                                bootstrapError ?: ""
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center,
                         )
+                        if (!verifyMessage.isNullOrBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = verifyMessage ?: "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = com.example.ui.theme.HomeDarkText,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        if (needsEmailVerify) {
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                onClick = {
+                                    sendEmailVerification(context, scope) { msg -> verifyMessage = msg }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = YemeniCrimson),
+                            ) {
+                                Text("إرسال رابط تأكيد البريد")
+                            }
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        try {
+                                            user.reload().await()
+                                            verifyMessage = if (user.isEmailVerified) {
+                                                "تم تأكيد البريد الإلكتروني! أعد الدخول لمتابعة التفعيل."
+                                            } else {
+                                                "لم يتم تأكيد البريد بعد. افتح الرابط المرسل ثم أعد المحاولة."
+                                            }
+                                        } catch (_: Exception) {
+                                            verifyMessage = "تعذّر تحديث الحالة. تأكد من الاتصال بالإنترنت."
+                                        }
+                                    }
+                                },
+                            ) {
+                                Text("تحديث الحالة", color = YemeniCrimson)
+                            }
+                        }
                         TextButton(onClick = doSignOut) { Text("تسجيل الخروج", color = YemeniCrimson) }
                     }
                 }

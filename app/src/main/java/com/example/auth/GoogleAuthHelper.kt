@@ -9,6 +9,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -113,6 +114,8 @@ fun attemptAutoSignIn(
             } else {
                 onUnauthenticated()
             }
+        } catch (_: NoCredentialException) {
+            onUnauthenticated()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -163,6 +166,9 @@ fun onGoogleSignInClicked(
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
+        } catch (e: NoCredentialException) {
+            Log.w("Auth", "No Google credentials available: ${e.message}", e)
+            onAuthError("لا يوجد حساب Google متاح على هذا الجهاز. أضف حساب Google من إعدادات الجهاز أو سجّل الدخول بالبريد الإلكتروني.")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -278,6 +284,39 @@ fun sendPasswordReset(
         } catch (e: Exception) {
             Log.e("Auth", "Password reset unexpected error", e)
             onError("تعذّر الاتصال بالخادم. تأكد من اتصال الإنترنت ثم حاول مجدداً.")
+        }
+    }
+}
+
+fun sendEmailVerification(
+    context: Context,
+    scope: CoroutineScope,
+    onResult: (String) -> Unit,
+) {
+    val auth = safeGetFirebaseAuth(context) ?: run {
+        onResult(MISSING_FIREBASE_CONFIG_MESSAGE)
+        return
+    }
+    val user = auth.currentUser ?: run {
+        onResult("يرجى تسجيل الدخول أولاً.")
+        return
+    }
+    scope.launch {
+        try {
+            user.sendEmailVerification().await()
+            onResult("تم إرسال رابط تأكيد البريد الإلكتروني إلى (${user.email}). بعد فتح الرابط اضغط «تحديث الحالة».")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseAuthException) {
+            val msg = if (e.errorCode == "ERROR_TOO_MANY_REQUESTS") {
+                "تم إرسال عدة رسائل مؤخراً. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى."
+            } else {
+                e.localizedMessage ?: "تعذّر إرسال رابط التأكيد."
+            }
+            onResult(msg)
+        } catch (e: Exception) {
+            Log.w("Auth", "Email verification send failed", e)
+            onResult("تعذّر الاتصال بالخادم لإرسال رابط التأكيد.")
         }
     }
 }

@@ -955,7 +955,7 @@ class ProductionRepository(
             "users",
             targetUser.id,
             "تحديث حساب ${targetUser.displayName}: ${newRole.labelAr} (${newStatus.labelAr})",
-            "ربط ${assignedDeptIds.size} قسم",
+            "ربط ${effectiveDeptIds.size} قسم",
         )
         batch.commit().await()
         Result.success(Unit)

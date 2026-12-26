@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -388,6 +389,7 @@ private fun DailyEvaluationForm(
     onSaveNew: (Employee, List<CriterionResult>, String) -> Unit,
     onSaveEdit: (DailyEvaluation, List<CriterionResult>, String, String) -> Unit,
 ) {
+    BackHandler(onBack = onBack)
     val isEditMode = existingEvaluation != null
     val activeCriteria = remember(data.criteria) {
         data.criteria.filter { it.active }.sortedBy { it.orderIndex }
@@ -554,7 +556,7 @@ private fun DailyEvaluationForm(
                         Spacer(Modifier.height(10.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             CriterionToggleChip(
                                 label = "صح (10)",
@@ -741,6 +743,7 @@ private fun CriterionToggleChip(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         leadingIcon = {

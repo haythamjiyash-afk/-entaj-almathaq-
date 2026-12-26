@@ -84,7 +84,9 @@ fun IncentivesScreen(
 
     val nominatedIds = data.incentives.filter { it.monthKey == data.currentMonth }.map { it.employeeId }.toSet()
     val candidates = data.employeeReports.filter {
-        (it.monthlyAvgPercent ?: 0.0) >= data.policy.incentiveMinMonthlyAvg && it.employee.id !in nominatedIds
+        it.employee.active &&
+            (it.monthlyAvgPercent ?: 0.0) >= data.policy.incentiveMinMonthlyAvg &&
+            it.employee.id !in nominatedIds
     }.filter { r ->
         searchQuery.isBlank() ||
             r.employee.name.contains(searchQuery, ignoreCase = true) ||
@@ -261,7 +263,10 @@ fun IncentivesScreen(
                                     )
                                 }
                                 if (!isTerminal || role == UserRole.ADMIN) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
                                         OutlinedButton(
                                             onClick = { noteTarget = inc },
                                             shape = RoundedCornerShape(10.dp),
