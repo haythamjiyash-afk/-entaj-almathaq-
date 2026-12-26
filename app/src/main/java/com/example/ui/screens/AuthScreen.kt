@@ -84,8 +84,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.auth.MISSING_FIREBASE_CONFIG_MESSAGE
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.onGoogleSignInClicked
+import com.example.auth.safeCreateCredentialManager
 import com.example.auth.sendPasswordReset
 import com.example.auth.signInWithEmail
 import com.example.data.AccountStatus
@@ -111,20 +113,23 @@ import com.example.ui.theme.TajawalFontFamily
 
 @Composable
 fun AuthScreen(
+    firebaseConfigMissing: Boolean = false,
     onAuthSuccess: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val credentialManager = remember { CredentialManager.create(context) }
+    val credentialManager = remember(context) { safeCreateCredentialManager(context) }
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var isEmailLoading by remember { mutableStateOf(false) }
     var isGoogleLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember(firebaseConfigMissing) {
+        mutableStateOf<String?>(if (firebaseConfigMissing) MISSING_FIREBASE_CONFIG_MESSAGE else null)
+    }
     var infoMessage by remember { mutableStateOf<String?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
     var resetEmail by remember { mutableStateOf("") }
@@ -133,14 +138,16 @@ fun AuthScreen(
 
     val isBusy = isEmailLoading || isGoogleLoading
 
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            scope = scope,
-            onAuthSuccess = onAuthSuccess,
-            onUnauthenticated = {},
-        )
+    LaunchedEffect(firebaseConfigMissing) {
+        if (!firebaseConfigMissing) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                scope = scope,
+                onAuthSuccess = onAuthSuccess,
+                onUnauthenticated = {},
+            )
+        }
     }
 
     val submitEmailLogin: () -> Unit = {
@@ -150,6 +157,7 @@ fun AuthScreen(
             isEmailLoading = true
             errorMessage = null
             signInWithEmail(
+                context = context,
                 email = email,
                 password = password,
                 scope = scope,
@@ -715,6 +723,7 @@ fun AuthScreen(
                         isResetLoading = true
                         resetError = null
                         sendPasswordReset(
+                            context = context,
                             email = resetEmail,
                             scope = scope,
                             onSuccess = { msg ->

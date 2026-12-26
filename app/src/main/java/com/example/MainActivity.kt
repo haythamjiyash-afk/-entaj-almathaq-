@@ -34,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.auth.safeCreateCredentialManager
+import com.example.auth.safeGetFirebaseAuth
 import com.example.auth.signOutUser
 import com.example.data.ProductionRepository
 import com.example.ui.screens.AuthScreen
@@ -43,10 +45,8 @@ import com.example.ui.theme.ProductionTeamTheme
 import com.example.ui.theme.YemeniCrimson
 import com.example.ui.viewmodel.ProductionViewModel
 import com.example.ui.viewmodel.UiState
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
 class MainActivity : ComponentActivity() {
@@ -68,31 +68,48 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppRoot() {
-    var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
+    val context = LocalContext.current
+    val firebaseAuth = remember(context) { safeGetFirebaseAuth(context) }
 
-    DisposableEffect(Unit) {
+    if (firebaseAuth == null) {
+        AuthScreen(
+            firebaseConfigMissing = true,
+            onAuthSuccess = {},
+        )
+        return
+    }
+
+    var currentUser by remember(firebaseAuth) { mutableStateOf<FirebaseUser?>(firebaseAuth.currentUser) }
+
+    DisposableEffect(firebaseAuth) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
             currentUser = auth.currentUser
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        firebaseAuth.addAuthStateListener(listener)
+        onDispose { firebaseAuth.removeAuthStateListener(listener) }
     }
 
     val user = currentUser
     if (user == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+        AuthScreen(
+            firebaseConfigMissing = false,
+            onAuthSuccess = { currentUser = firebaseAuth.currentUser },
+        )
     } else {
         key(user.uid) {
-            AuthenticatedShell(user = user)
+            AuthenticatedShell(user = user, firebaseAuth = firebaseAuth)
         }
     }
 }
 
 @Composable
-private fun AuthenticatedShell(user: FirebaseUser) {
+private fun AuthenticatedShell(
+    user: FirebaseUser,
+    firebaseAuth: FirebaseAuth,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember { CredentialManager.create(context) }
+    val credentialManager = remember(context) { safeCreateCredentialManager(context) }
 
     val viewModel: ProductionViewModel = viewModel(
         key = user.uid,
@@ -102,7 +119,7 @@ private fun AuthenticatedShell(user: FirebaseUser) {
                 val databaseId = app.getString(R.string.firestore_database_id)
                 val db = FirebaseFirestore.getInstance(databaseId)
                 ProductionViewModel(
-                    repository = ProductionRepository(db),
+                    repository = ProductionRepository(db, firebaseAuth),
                     currentUserId = user.uid,
                     currentUserEmail = user.email.orEmpty(),
                     currentUserDisplayName = user.displayName.orEmpty(),
@@ -118,7 +135,7 @@ private fun AuthenticatedShell(user: FirebaseUser) {
     val bootstrapError by viewModel.bootstrapError.collectAsStateWithLifecycle()
 
     val doSignOut = {
-        signOutUser(credentialManager = credentialManager, scope = scope)
+        signOutUser(context = context, credentialManager = credentialManager, scope = scope)
     }
 
     when (val state = dashboardState) {

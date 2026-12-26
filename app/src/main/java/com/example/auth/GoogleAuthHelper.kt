@@ -14,6 +14,9 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -22,6 +25,31 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+
+const val MISSING_FIREBASE_CONFIG_MESSAGE =
+    "إعدادات Firebase (ملف app/google-services.json) غير مضمّنة في هذه النسخة من التطبيق. أضف الملف عبر GitHub Secret باسم GOOGLE_SERVICES_JSON ثم أعد بناء ملف APK لتفعيل تسجيل الدخول والمزامنة السحابية."
+
+fun safeGetFirebaseAuth(context: Context): FirebaseAuth? = try {
+    val appContext = context.applicationContext
+    if (FirebaseApp.getApps(appContext).isEmpty()) {
+        FirebaseApp.initializeApp(appContext)
+    }
+    if (FirebaseApp.getApps(appContext).isNotEmpty()) {
+        Firebase.auth
+    } else {
+        null
+    }
+} catch (e: Exception) {
+    Log.e("Auth", "Firebase initialization unavailable: ${e.message}", e)
+    null
+}
+
+fun safeCreateCredentialManager(context: Context): CredentialManager? = try {
+    CredentialManager.create(context)
+} catch (e: Exception) {
+    Log.w("Auth", "CredentialManager unavailable on this device: ${e.message}", e)
+    null
+}
 
 private tailrec fun Context?.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -41,13 +69,21 @@ private fun getDefaultWebClientId(context: Context): String? {
 
 fun attemptAutoSignIn(
     context: Context,
-    credentialManager: CredentialManager,
+    credentialManager: CredentialManager?,
     scope: CoroutineScope,
     onAuthSuccess: () -> Unit,
     onUnauthenticated: () -> Unit,
 ) {
-    if (Firebase.auth.currentUser != null) {
+    val auth = safeGetFirebaseAuth(context) ?: run {
+        onUnauthenticated()
+        return
+    }
+    if (auth.currentUser != null) {
         onAuthSuccess()
+        return
+    }
+    if (credentialManager == null) {
+        onUnauthenticated()
         return
     }
     val activity = context.findActivity() ?: run {
@@ -72,7 +108,7 @@ fun attemptAutoSignIn(
             val cred = credentialManager.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                 onAuthSuccess()
             } else {
                 onUnauthenticated()
@@ -87,12 +123,20 @@ fun attemptAutoSignIn(
 
 fun onGoogleSignInClicked(
     context: Context,
-    credentialManager: CredentialManager,
+    credentialManager: CredentialManager?,
     scope: CoroutineScope,
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
     onAuthCancelled: () -> Unit,
 ) {
+    val auth = safeGetFirebaseAuth(context) ?: run {
+        onAuthError(MISSING_FIREBASE_CONFIG_MESSAGE)
+        return
+    }
+    if (credentialManager == null) {
+        onAuthError("خدمة تسجيل الدخول عبر Google غير مدعومة أو غير متوفرة على هذا الجهاز.")
+        return
+    }
     val activity = context.findActivity() ?: run {
         onAuthError("تعذر فتح نافذة تسجيل الدخول حالياً.")
         return
@@ -111,7 +155,7 @@ fun onGoogleSignInClicked(
             val cred = credentialManager.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                 onAuthSuccess()
             } else {
                 onAuthError("نوع بيانات الاعتماد غير مدعوم.")
@@ -129,18 +173,23 @@ fun onGoogleSignInClicked(
 }
 
 fun signOutUser(
-    credentialManager: CredentialManager,
+    context: Context,
+    credentialManager: CredentialManager?,
     scope: CoroutineScope,
     onSignOutComplete: () -> Unit = {},
 ) {
     scope.launch {
         withContext(NonCancellable) {
             try {
-                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                credentialManager?.clearCredentialState(ClearCredentialStateRequest())
             } catch (e: Exception) {
                 Log.w("Auth", "Failed to clear credential state: ${e.message}")
             } finally {
-                Firebase.auth.signOut()
+                try {
+                    safeGetFirebaseAuth(context)?.signOut()
+                } catch (e: Exception) {
+                    Log.w("Auth", "Failed to sign out: ${e.message}")
+                }
                 onSignOutComplete()
             }
         }
@@ -148,12 +197,17 @@ fun signOutUser(
 }
 
 fun signInWithEmail(
+    context: Context,
     email: String,
     password: String,
     scope: CoroutineScope,
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
 ) {
+    val auth = safeGetFirebaseAuth(context) ?: run {
+        onAuthError(MISSING_FIREBASE_CONFIG_MESSAGE)
+        return
+    }
     val cleanEmail = email.trim()
     if (cleanEmail.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
         onAuthError("يرجى إدخال بريد إلكتروني صحيح.")
@@ -166,11 +220,11 @@ fun signInWithEmail(
 
     scope.launch {
         try {
-            Firebase.auth.signInWithEmailAndPassword(cleanEmail, password).await()
+            auth.signInWithEmailAndPassword(cleanEmail, password).await()
             onAuthSuccess()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: com.google.firebase.auth.FirebaseAuthException) {
+        } catch (e: FirebaseAuthException) {
             val message = when (e.errorCode) {
                 "ERROR_INVALID_EMAIL" -> "صيغة البريد الإلكتروني غير صحيحة."
                 "ERROR_WRONG_PASSWORD",
@@ -191,11 +245,16 @@ fun signInWithEmail(
 }
 
 fun sendPasswordReset(
+    context: Context,
     email: String,
     scope: CoroutineScope,
     onSuccess: (String) -> Unit,
     onError: (String) -> Unit,
 ) {
+    val auth = safeGetFirebaseAuth(context) ?: run {
+        onError(MISSING_FIREBASE_CONFIG_MESSAGE)
+        return
+    }
     val cleanEmail = email.trim()
     if (cleanEmail.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
         onError("يرجى إدخال بريد إلكتروني صحيح لاستعادة كلمة المرور.")
@@ -203,11 +262,11 @@ fun sendPasswordReset(
     }
     scope.launch {
         try {
-            Firebase.auth.sendPasswordResetEmail(cleanEmail).await()
+            auth.sendPasswordResetEmail(cleanEmail).await()
             onSuccess("تم إرسال رابط إعادة تعيين كلمة المرور إلى ($cleanEmail). تحقق من بريدك الإلكتروني أو مجلد الرسائل غير المرغوب فيها.")
         } catch (e: CancellationException) {
             throw e
-        } catch (e: com.google.firebase.auth.FirebaseAuthException) {
+        } catch (e: FirebaseAuthException) {
             val message = when (e.errorCode) {
                 "ERROR_INVALID_EMAIL" -> "صيغة البريد الإلكتروني غير صحيحة."
                 "ERROR_USER_NOT_FOUND" -> "لا يوجد حساب مسجّل بهذا البريد الإلكتروني."
@@ -222,5 +281,3 @@ fun sendPasswordReset(
         }
     }
 }
-
-
