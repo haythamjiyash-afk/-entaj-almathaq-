@@ -95,7 +95,20 @@ jobs:
       - name: Restore and validate google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: python3 scripts/prepare_google_services.py --cleanup-marker /tmp/.gs_from_secret
+        run: |
+          python3 scripts/prepare_google_services.py --cleanup-marker /tmp/.gs_from_secret
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("app/google-services.json")
+          if p.is_file():
+              data = json.loads(p.read_text(encoding="utf-8"))
+              print("project_number:", data.get("project_info", {}).get("project_number"))
+              for c in data.get("client", []):
+                  pkg = c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+                  types = [o.get("client_type") for o in c.get("oauth_client", [])]
+                  print("package:", pkg, "oauth_client_types:", types)
+          PY
 
       - name: Ensure gradlew is executable
         run: chmod +x gradlew
@@ -115,8 +128,6 @@ jobs:
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
           echo "Using build-tools: $BUILD_TOOLS"
-          # Ensure v1 (JAR) + v2 + v3 signature schemes are all present using the same debug.keystore
-          # for maximum compatibility with OEM installers (e.g. ColorOS/OPPO).
           "$BUILD_TOOLS/apksigner" sign \
             --ks debug.keystore \
             --ks-pass pass:android \
