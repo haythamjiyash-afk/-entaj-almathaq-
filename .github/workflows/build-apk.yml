@@ -103,7 +103,7 @@ jobs:
       - name: Build Debug APK
         run: |
           set -o pipefail
-          if ! ./gradlew :app:assembleDebug -PrequireFirebaseConfig=true --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
+          if ! ./gradlew :app:processDebugGoogleServices :app:assembleDebug --rerun-tasks -PrequireFirebaseConfig=true --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
             echo "================ ERROR SUMMARY ================"
             grep -E "FAILURE:|What went wrong:|Execution failed for task|Caused by:|> .*|e: " /tmp/gradle-build.log | head -n 45 || true
             echo "==============================================="
@@ -135,6 +135,8 @@ jobs:
           "$BUILD_TOOLS/aapt2" dump badging "$APK_PATH" | grep -E "package:|sdkVersion|targetSdk|application:"
           RES_DUMP_FILE="/tmp/aapt2_resources.txt"
           "$BUILD_TOOLS/aapt2" dump resources "$APK_PATH" > "$RES_DUMP_FILE" 2>&1 || true
+          echo "=== Debug Firebase resource names ==="
+          grep -iE "default_web_client_id|google_app_id|google_api_key|project_id" "$RES_DUMP_FILE" | head -n 30 || true
           for key in "string/google_app_id" "string/default_web_client_id" "string/google_api_key" "string/project_id"; do
             if ! grep -qF -- "$key" "$RES_DUMP_FILE"; then
               echo "::error::Required Firebase resource '$key' is missing from APK!"
@@ -162,3 +164,4 @@ jobs:
             echo "Removed temporary app/google-services.json restored from secret."
           fi
           rm -f /tmp/gradle-build.log /tmp/aapt2_resources.txt
+
