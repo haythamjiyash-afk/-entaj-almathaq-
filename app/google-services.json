@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "288674356689",
+    "project_id": "mathaq-production",
+    "storage_bucket": "mathaq-production.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:288674356689:android:d296956fe3947ce22cd4f0",
+        "android_client_info": {
+          "package_name": "com.aistudio.productionteam.ymntst"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAH9wVguJcz-GJbF_3WCgYPcLzZdt9QaXU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
