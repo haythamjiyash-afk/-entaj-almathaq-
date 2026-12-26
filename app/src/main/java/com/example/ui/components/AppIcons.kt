@@ -10,10 +10,6 @@ import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
-/**
- * Lightweight subset of Material Icons previously pulled from material-icons-extended.
- * Removing material-icons-extended eliminates ~11,385 unused classes (~35 MB in classes.dex).
- */
 object AppIcons {
     private fun icon(
         name: String,

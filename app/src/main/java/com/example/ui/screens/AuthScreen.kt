@@ -198,12 +198,12 @@ fun AuthScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             // Top balance spacer to center content comfortably on taller screens
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Column(
                 modifier = Modifier
@@ -213,16 +213,16 @@ fun AuthScreen(
             ) {
                 // Header: Cream rounded-square card framing the official logo
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = LoginLogoCream,
                     border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.78f)),
                     shadowElevation = 10.dp,
-                    modifier = Modifier.size(116.dp),
+                    modifier = Modifier.size(98.dp),
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(8.dp)
+                            .padding(6.dp)
                             .clip(RoundedCornerShape(18.dp))
                             .background(PureWhite),
                         contentAlignment = Alignment.Center,
@@ -233,12 +233,12 @@ fun AuthScreen(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(6.dp),
+                                .padding(4.dp),
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Dark bold tagline directly below logo card with soft light shadow
                 Text(
@@ -259,7 +259,7 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Main Login Card (email login only — no tabs or account switcher)
                 Surface(
@@ -272,7 +272,7 @@ fun AuthScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 26.dp),
+                            .padding(horizontal = 14.dp, vertical = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -280,13 +280,13 @@ fun AuthScreen(
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 fontFamily = CairoFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 26.sp,
+                                fontSize = 24.sp,
                             ),
                             color = LoginDarkInk,
                             textAlign = TextAlign.Center,
                         )
 
-                        Spacer(modifier = Modifier.height(22.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         // Email Input (white bg, rounded-xl, mail icon on the right in RTL)
                         OutlinedTextField(
@@ -307,7 +307,7 @@ fun AuthScreen(
                                     text = stringResource(id = R.string.login_email_placeholder),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = TajawalFontFamily,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 11.sp,
                                     ),
                                     color = LoginMutedBrown,
                                     maxLines = 1,
@@ -365,7 +365,7 @@ fun AuthScreen(
                                     text = stringResource(id = R.string.login_password_placeholder),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = TajawalFontFamily,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 11.sp,
                                     ),
                                     color = LoginMutedBrown,
                                     maxLines = 1,

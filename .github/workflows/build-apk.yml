@@ -96,22 +96,49 @@ jobs:
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey \
             | grep -E "Owner:|Valid|SHA1:|SHA256:" || true
 
-      - name: Restore google-services.json (from GitHub Secret if missing)
+      - name: Restore and validate google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -f app/google-services.json ]; then
-            echo "Found app/google-services.json in repository."
-          elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            if printf '%s' "$GOOGLE_SERVICES_JSON" | grep -q '^{'; then
-              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            else
-              printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '\r\n ' | base64 -d > app/google-services.json
-            fi
-            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
-          else
-            echo "::warning::app/google-services.json is missing. Add GOOGLE_SERVICES_JSON as a GitHub Secret so Firebase and Google Sign-In work at runtime."
-          fi
+          python3 - <<'PY'
+          import base64, json, os, sys
+
+          target = "app/google-services.json"
+          secret = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          pkg = "com.aistudio.productionteam.ymntst"
+
+          if not os.path.isfile(target):
+              raw = secret.lstrip("\ufeff").strip()
+              if not raw:
+                  print("::error::app/google-services.json is missing and GOOGLE_SERVICES_JSON GitHub Secret is empty. Refusing to build an APK without Firebase config.")
+                  sys.exit(1)
+              if raw.startswith("{"):
+                  data = raw
+              else:
+                  try:
+                      compact = "".join(raw.split())
+                      data = base64.b64decode(compact).decode("utf-8").lstrip("\ufeff").strip()
+                  except Exception as e:
+                      print(f"::error::Failed to decode GOOGLE_SERVICES_JSON secret as Base64: {e}")
+                      sys.exit(1)
+              os.makedirs(os.path.dirname(target), exist_ok=True)
+              with open(target, "w", encoding="utf-8") as f:
+                  f.write(data + "\n")
+              print("Restored app/google-services.json from GOOGLE_SERVICES_JSON secret.")
+          else:
+              print("Found app/google-services.json in repository.")
+
+          with open(target, "r", encoding="utf-8") as f:
+              parsed = json.load(f)
+          pkgs = [
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name", "")
+              for c in parsed.get("client", [])
+          ]
+          if pkg not in pkgs:
+              print(f"::error::app/google-services.json does not contain a client for {pkg}. Found: {pkgs}")
+              sys.exit(1)
+          print(f"Validated app/google-services.json contains client for {pkg}.")
+          PY
 
       - name: Ensure gradlew is executable
         run: chmod +x gradlew
@@ -149,6 +176,10 @@ jobs:
           "$BUILD_TOOLS/zipalign" -c -v 4 "$APK_PATH" | tail -n 5
           "$BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK_PATH" | tail -n 5
           "$BUILD_TOOLS/aapt2" dump badging "$APK_PATH" | grep -E "package:|sdkVersion|targetSdk|application:"
+          "$BUILD_TOOLS/aapt2" dump resources "$APK_PATH" | grep -E "string/(google_app_id|default_web_client_id|google_api_key)" || {
+            echo "::error::Firebase resources (google_app_id / default_web_client_id) are missing from APK!"
+            exit 1
+          }
           unzip -l "$APK_PATH" | grep -E '\.dex$' || true
 
       - name: Upload app-debug.apk artifact

@@ -30,15 +30,30 @@ import kotlinx.coroutines.withContext
 const val MISSING_FIREBASE_CONFIG_MESSAGE =
     "إعدادات Firebase (ملف app/google-services.json) غير مضمّنة في هذه النسخة من التطبيق. أضف الملف عبر GitHub Secret باسم GOOGLE_SERVICES_JSON ثم أعد بناء ملف APK لتفعيل تسجيل الدخول والمزامنة السحابية."
 
+fun hasFirebaseConfig(context: Context): Boolean {
+    val resId = context.resources.getIdentifier("google_app_id", "string", context.packageName)
+    if (resId == 0) return false
+    return try {
+        context.getString(resId).isNotBlank()
+    } catch (_: Exception) {
+        false
+    }
+}
+
 fun safeGetFirebaseAuth(context: Context): FirebaseAuth? = try {
     val appContext = context.applicationContext
-    if (FirebaseApp.getApps(appContext).isEmpty()) {
-        FirebaseApp.initializeApp(appContext)
-    }
-    if (FirebaseApp.getApps(appContext).isNotEmpty()) {
-        Firebase.auth
-    } else {
+    if (!hasFirebaseConfig(appContext)) {
+        Log.e("Auth", "Firebase google_app_id resource missing from APK")
         null
+    } else {
+        if (FirebaseApp.getApps(appContext).isEmpty()) {
+            FirebaseApp.initializeApp(appContext)
+        }
+        if (FirebaseApp.getApps(appContext).isNotEmpty()) {
+            Firebase.auth
+        } else {
+            null
+        }
     }
 } catch (e: Exception) {
     Log.e("Auth", "Firebase initialization unavailable: ${e.message}", e)
