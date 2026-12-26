@@ -62,7 +62,7 @@ fun OfficialLogoImage(
     borderColor: Color = Color.Transparent,
 ) {
     val previewLogo = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.img_logo_mathaq)
+        painterResource(R.drawable.ic_launcher_logo)
     } else {
         null
     }
@@ -70,10 +70,10 @@ fun OfficialLogoImage(
         modifier = modifier.size(size),
         shape = RoundedCornerShape(cornerRadius),
         color = PureWhite,
-        border = if (borderColor != Color.Transparent) BorderStroke(1.5.dp, borderColor) else null,
+        border = if (borderColor != Color.Transparent) BorderStroke(1.2.dp, borderColor) else null,
     ) {
         AsyncImage(
-            model = R.drawable.img_logo_mathaq,
+            model = R.drawable.ic_launcher_logo,
             contentDescription = "الشعار الرسمي لمطاعم المذاق اليمني",
             placeholder = previewLogo,
             error = previewLogo,
@@ -97,10 +97,10 @@ fun KpiStatCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(

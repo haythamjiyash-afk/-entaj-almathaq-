@@ -123,20 +123,46 @@ private fun AuthenticatedShell(user: FirebaseUser) {
 
     when (val state = dashboardState) {
         is UiState.Loading -> {
-            Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = YemeniCrimson)
-                    Spacer(Modifier.height(14.dp))
-                    Text("جاري تحميل بيانات فريق الإنتاج...", style = MaterialTheme.typography.bodyMedium)
+                    com.example.ui.components.OfficialLogoImage(
+                        size = 104.dp,
+                        cornerRadius = 22.dp,
+                        borderColor = com.example.ui.theme.HomeCardBorder,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = "إنتاج المذاق",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = com.example.ui.theme.HomeDarkText,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "جاري تحميل بيانات إنتاج المذاق...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = com.example.ui.theme.HomeMutedText,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    CircularProgressIndicator(
+                        color = YemeniCrimson,
+                        trackColor = com.example.ui.theme.HomeGold.copy(alpha = 0.35f),
+                        strokeWidth = 3.dp,
+                    )
                     if (!bootstrapError.isNullOrBlank()) {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(14.dp))
                         Text(
                             text = bootstrapError ?: "",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center,
                         )
-                        TextButton(onClick = doSignOut) { Text("تسجيل الخروج") }
+                        TextButton(onClick = doSignOut) { Text("تسجيل الخروج", color = YemeniCrimson) }
                     }
                 }
             }
@@ -145,6 +171,12 @@ private fun AuthenticatedShell(user: FirebaseUser) {
         is UiState.Error -> {
             Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    com.example.ui.components.OfficialLogoImage(
+                        size = 84.dp,
+                        cornerRadius = 18.dp,
+                        borderColor = com.example.ui.theme.HomeCardBorder,
+                    )
+                    Spacer(Modifier.height(14.dp))
                     Text(
                         text = state.message,
                         style = MaterialTheme.typography.bodyLarge,
@@ -152,7 +184,7 @@ private fun AuthenticatedShell(user: FirebaseUser) {
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(12.dp))
-                    TextButton(onClick = doSignOut) { Text("تسجيل الخروج") }
+                    TextButton(onClick = doSignOut) { Text("تسجيل الخروج", color = YemeniCrimson) }
                 }
             }
         }

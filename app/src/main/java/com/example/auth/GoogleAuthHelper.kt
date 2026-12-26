@@ -190,3 +190,37 @@ fun signInWithEmail(
     }
 }
 
+fun sendPasswordReset(
+    email: String,
+    scope: CoroutineScope,
+    onSuccess: (String) -> Unit,
+    onError: (String) -> Unit,
+) {
+    val cleanEmail = email.trim()
+    if (cleanEmail.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
+        onError("يرجى إدخال بريد إلكتروني صحيح لاستعادة كلمة المرور.")
+        return
+    }
+    scope.launch {
+        try {
+            Firebase.auth.sendPasswordResetEmail(cleanEmail).await()
+            onSuccess("تم إرسال رابط إعادة تعيين كلمة المرور إلى ($cleanEmail). تحقق من بريدك الإلكتروني أو مجلد الرسائل غير المرغوب فيها.")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: com.google.firebase.auth.FirebaseAuthException) {
+            val message = when (e.errorCode) {
+                "ERROR_INVALID_EMAIL" -> "صيغة البريد الإلكتروني غير صحيحة."
+                "ERROR_USER_NOT_FOUND" -> "لا يوجد حساب مسجّل بهذا البريد الإلكتروني."
+                "ERROR_TOO_MANY_REQUESTS" -> "تم تجاوز عدد المحاولات المسموح به. يرجى المحاولة لاحقاً."
+                else -> e.localizedMessage ?: "تعذّر إرسال رابط استعادة كلمة المرور."
+            }
+            Log.w("Auth", "Password reset failed (${e.errorCode}): ${e.message}")
+            onError(message)
+        } catch (e: Exception) {
+            Log.e("Auth", "Password reset unexpected error", e)
+            onError("تعذّر الاتصال بالخادم. تأكد من اتصال الإنترنت ثم حاول مجدداً.")
+        }
+    }
+}
+
+

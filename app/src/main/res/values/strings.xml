@@ -1,10 +1,15 @@
 <resources>
-    <string name="app_name">فريق الإنتاج</string>
+    <string name="app_name">إنتاج المذاق</string>
     <string name="login_tagline">إنتاج المذاق • فريق الإنتاج والرقابة التشغيلية</string>
     <string name="login_heading">تسجيل الدخول</string>
     <string name="login_email_placeholder">البريد الإلكتروني (example@domain.com)</string>
     <string name="login_password_placeholder">كلمة المرور (6 أحرف أو أرقام فأكثر)</string>
     <string name="login_submit_button">الدخول</string>
+    <string name="login_forgot_password">نسيت كلمة المرور؟</string>
+    <string name="login_reset_title">استعادة كلمة المرور</string>
+    <string name="login_reset_message">أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.</string>
+    <string name="login_reset_send">إرسال الرابط</string>
+    <string name="login_reset_cancel">إلغاء</string>
     <string name="login_google_fallback">أو تسجيل الدخول عبر حساب Google</string>
     <string name="login_footer_line_1">إنتاج المذاق • شركة مطاعم المذاق اليمني</string>
     <string name="login_footer_line_2">بواسطة م/هيثم جياش</string>

@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,22 +16,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Assignment
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PendingActions
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,12 +43,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,35 +55,45 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.data.DateUtils
+import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.Employee
 import com.example.data.UserRole
 import com.example.ui.components.EmptyStateCard
-import com.example.ui.components.OfficialLogoImage
-import com.example.ui.components.ScoreBadge
-import com.example.ui.components.SectionHeader
-import com.example.ui.theme.CharcoalInk
+import com.example.ui.theme.CairoFontFamily
 import com.example.ui.theme.GoldenAmber
 import com.example.ui.theme.GoldenAmberContainer
 import com.example.ui.theme.GoldenAmberDark
+import com.example.ui.theme.HomeCardBorder
+import com.example.ui.theme.HomeCardSurface
+import com.example.ui.theme.HomeCreamBg
+import com.example.ui.theme.HomeCreamBody
+import com.example.ui.theme.HomeDarkText
+import com.example.ui.theme.HomeDivider
+import com.example.ui.theme.HomeGold
+import com.example.ui.theme.HomeGoldBorder
+import com.example.ui.theme.HomeMaroon
+import com.example.ui.theme.HomeMaroonDeep
+import com.example.ui.theme.HomeMaroonSoft
+import com.example.ui.theme.HomeMutedText
+import com.example.ui.theme.HomeTopBarCream
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.StatusPass
 import com.example.ui.theme.StatusPassBg
 import com.example.ui.theme.StatusPending
 import com.example.ui.theme.StatusPendingBg
-import com.example.ui.theme.YemeniCrimson
-import com.example.ui.theme.YemeniCrimsonBright
-import com.example.ui.theme.YemeniCrimsonContainer
-import com.example.ui.theme.YemeniCrimsonDeep
+import com.example.ui.theme.TajawalFontFamily
 import com.example.ui.viewmodel.DashboardData
 
 @Composable
@@ -89,8 +101,10 @@ fun DashboardScreen(
     data: DashboardData,
     isBusy: Boolean,
     onSeedInitialData: () -> Unit,
+    onOpenMenu: () -> Unit,
     onNavigateToEvaluate: (Employee?) -> Unit,
-    onNavigateToReports: () -> Unit,
+    onNavigateToAnalyticsReports: () -> Unit,
+    onNavigateToEmployeeReports: () -> Unit,
     onNavigateToStaff: () -> Unit,
     onNavigateToIncentives: () -> Unit,
     onNavigateToAdmin: () -> Unit,
@@ -98,653 +112,628 @@ fun DashboardScreen(
 ) {
     val user = data.currentUser
     val canEvaluate = user.roleEnum == UserRole.SUPERVISOR || user.roleEnum == UserRole.ADMIN
-    val canOpenAdmin = user.roleEnum != UserRole.SUPERVISOR
     val pendingUsersCount = data.users.count { it.accountStatus == "PENDING" }
     var showAccountDialog by remember { mutableStateOf(false) }
 
-    LazyColumn(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(HomeCreamBg),
     ) {
-        // 1. REFERENCE TOP HEADER BAR: Settings pill (Right) | Logo + Brand Name (Center) | Role Greeting pill (Left)
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                // Start (Right in RTL): Settings pill button
-                Surface(
-                    onClick = {
-                        if (canOpenAdmin) onNavigateToAdmin() else showAccountDialog = true
-                    },
-                    shape = RoundedCornerShape(24.dp),
-                    color = YemeniCrimson,
-                    shadowElevation = 2.dp,
+        // 1. CREAM TOP BAR: Right ("القائمة" maroon pill) | Center (Logo + Brand) | Left ("مرحباً بك" + Role pill)
+        Surface(
+            color = HomeTopBarCream,
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
                     modifier = Modifier
-                        .height(48.dp)
-                        .testTag("home_settings_button"),
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    // Start (Right in RTL): Maroon pill button with menu icon and "القائمة"
+                    Surface(
+                        onClick = onOpenMenu,
+                        shape = RoundedCornerShape(24.dp),
+                        color = HomeMaroon,
+                        shadowElevation = 2.dp,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("home_menu_button"),
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "الإعدادات",
-                            tint = PureWhite,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "الإعدادات",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = PureWhite,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = "القائمة",
+                                tint = PureWhite,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = "القائمة",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = CairoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.5.sp,
+                                ),
+                                color = PureWhite,
+                                maxLines = 1,
+                            )
+                        }
                     }
-                }
 
-                // Center: Official Logo + Restaurant Name + Tagline
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 6.dp),
-                ) {
+                    // Center: Rounded square logo badge + bold dark title + maroon tagline
                     Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Text(
-                            text = "مطاعم المذاق اليمني",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = PureWhite,
+                            border = BorderStroke(1.dp, HomeCardBorder),
+                            shadowElevation = 1.dp,
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_launcher_logo),
+                                contentDescription = "شعار مطاعم المذاق اليمني",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(3.dp),
+                            )
+                        }
                         Spacer(Modifier.width(6.dp))
-                        OfficialLogoImage(
-                            size = 38.dp,
-                            cornerRadius = 8.dp,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                    }
-                    Text(
-                        text = "طعم أصيل .. بجودة عالية",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-
-                // End (Left in RTL): Role Greeting Pill
-                Surface(
-                    onClick = { showAccountDialog = true },
-                    shape = RoundedCornerShape(22.dp),
-                    color = YemeniCrimsonDeep,
-                    shadowElevation = 2.dp,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("home_role_badge_button"),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = "مرحباً بك",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.82f),
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = user.roleEnum.labelAr,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-
-        // 2. LARGE CRIMSON GRADIENT HERO CARD (EXACT REFERENCE)
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(YemeniCrimsonBright, YemeniCrimson, YemeniCrimsonDeep)
-                        )
-                    )
-                    .padding(horizontal = 18.dp, vertical = 20.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "فريق الإنتاج",
-                            style = MaterialTheme.typography.displaySmall,
-                            color = PureWhite,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "بجودة فريق الإنتاج في مطاعم المذاق اليمني",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = PureWhite.copy(alpha = 0.96f),
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "منصة متكاملة لفريق الإنتاج في شركة مطاعم المذاق اليمني لمتابعة جودة الأداء اليومي، بالالتزام، النظافة، وسرعة الإنجاز.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = PureWhite.copy(alpha = 0.9f),
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = PureWhite.copy(alpha = 0.14f),
-                        border = BorderStroke(1.2.dp, PureWhite.copy(alpha = 0.6f)),
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = "جودة معتمدة",
-                                tint = PureWhite,
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 3. THREE SIDE-BY-SIDE ACTION CARDS ROW (EXACT REFERENCE)
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                ReferenceActionCard(
-                    icon = Icons.AutoMirrored.Filled.Assignment,
-                    title = "التقارير والتحليلات",
-                    subtitle = "تقارير شاملة ورسوم بيانية",
-                    onClick = onNavigateToReports,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("card_reports"),
-                )
-                ReferenceActionCard(
-                    icon = Icons.Default.CheckCircle,
-                    title = "تقييم الأقسام",
-                    subtitle = if (canEvaluate) "أدخل التقييم الآن" else "متابعة التقييمات",
-                    onClick = {
-                        if (canEvaluate) onNavigateToEvaluate(data.unevaluatedToday.firstOrNull())
-                        else onNavigateToReports()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("card_evaluate"),
-                )
-                ReferenceActionCard(
-                    icon = Icons.Default.Dashboard,
-                    title = "لوحة التحكم",
-                    subtitle = "نظرة شاملة على الأداء",
-                    onClick = {
-                        if (user.roleEnum != UserRole.HR) onNavigateToStaff()
-                        else onNavigateToReports()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("card_dashboard"),
-                )
-            }
-        }
-
-        // 4. UNIFIED 3-COLUMN METRICS STRIP CARD (EXACT REFERENCE)
-        item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp, horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StripMetricItem(
-                        value = data.departments.count { it.active }.toString(),
-                        label = "قسماً تشغيلياً",
-                        modifier = Modifier.weight(1f),
-                    )
-                    VerticalDivider(
-                        modifier = Modifier.height(40.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                    StripMetricItem(
-                        value = data.evaluations.size.toString(),
-                        label = "مجموع التقييمات",
-                        modifier = Modifier.weight(1f),
-                    )
-                    VerticalDivider(
-                        modifier = Modifier.height(40.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                    StripMetricItem(
-                        value = DateUtils.formatScorePercent(data.todayCompletionPercent),
-                        label = "مستوى الالتزام",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-
-        // Admin One-Tap Setup Banner (only if structure is empty)
-        if (user.roleEnum == UserRole.ADMIN && (data.departments.isEmpty() || data.criteria.isEmpty())) {
-            item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = GoldenAmberContainer),
-                    border = BorderStroke(1.5.dp, GoldenAmber),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AutoFixHigh, contentDescription = null, tint = GoldenAmberDark)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "تهيئة الهيكل الأولي لمطاعم المذاق اليمني",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = CharcoalInk,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "اضغط لإنشاء الأقسام الـ 16 الموزعة على المشرفين الأربعة ومعايير التقييم العشرة وسياسة الحوافز دفعة واحدة.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = CharcoalInk.copy(alpha = 0.85f),
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Button(
-                            onClick = onSeedInitialData,
-                            enabled = !isBusy,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = YemeniCrimson),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("seed_initial_data_button"),
-                        ) {
-                            if (isBusy) {
-                                CircularProgressIndicator(Modifier.size(20.dp), color = PureWhite, strokeWidth = 2.dp)
-                            } else {
-                                Text("تهيئة 16 قسماً و10 معايير الآن", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Pending Account Approval Alert for Admin
-        if (user.roleEnum == UserRole.ADMIN && pendingUsersCount > 0) {
-            item {
-                Card(
-                    onClick = onNavigateToAdmin,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = YemeniCrimsonContainer),
-                    border = BorderStroke(1.dp, YemeniCrimson.copy(alpha = 0.4f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("pending_users_alert_card"),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.PendingActions, contentDescription = null, tint = YemeniCrimson)
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = "يوجد ($pendingUsersCount) حساب جديد بانتظار التفعيل وتحديد الصلاحيات.",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = YemeniCrimson,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
-
-        // 5. MOTIVATIONAL BANNER CARD (EXACT REFERENCE)
-        item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 14.dp, horizontal = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "معاً .. نحو التميز والجودة",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "لأن جودة العمل سر نجاحنا",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-
-        // 6. FULL-WIDTH CRIMSON PILL CTA BUTTON (EXACT REFERENCE)
-        item {
-            Surface(
-                onClick = {
-                    if (canEvaluate) onNavigateToEvaluate(data.unevaluatedToday.firstOrNull())
-                    else onNavigateToReports()
-                },
-                shape = RoundedCornerShape(32.dp),
-                color = Color.Transparent,
-                shadowElevation = 4.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .clip(RoundedCornerShape(32.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(YemeniCrimsonBright, YemeniCrimson, YemeniCrimsonDeep)
-                        )
-                    )
-                    .testTag("hero_evaluate_button"),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = if (canEvaluate) "ابدأ التقييم الآن" else "استعراض التقارير اليومية",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = PureWhite,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = "بخطوات بسيطة وسريعة",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.85f),
-                        )
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Surface(
-                        shape = CircleShape,
-                        color = PureWhite,
-                        modifier = Modifier.size(32.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                contentDescription = null,
-                                tint = YemeniCrimson,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 7. BOTTOM SECONDARY PILL ACTION (EXACT REFERENCE STYLE - REAL WORKING INCENTIVES LINK)
-        item {
-            Surface(
-                onClick = onNavigateToIncentives,
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("home_incentives_pill"),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = null,
-                        tint = GoldenAmberDark,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "الحوافز والمكافآت المتميزة",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-        }
-
-        // Live Operational Overview Below the Fold
-        item {
-            Spacer(Modifier.height(6.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(Modifier.height(8.dp))
-            SectionHeader(
-                title = "الموظفون غير المقيّمين اليوم",
-                subtitle = "${data.unevaluatedToday.size} موظف متبقٍ من إجمالي ${data.activeEmployeesCount}",
-            )
-        }
-
-        if (data.activeEmployeesCount == 0) {
-            item {
-                EmptyStateCard(
-                    icon = Icons.Default.Groups,
-                    title = "لا يوجد موظفون مسجلون في نطاقك",
-                    message = if (user.roleEnum == UserRole.ADMIN) {
-                        "ابدأ بإضافة الموظفين من صفحة (الفريق) لتفعيل التقييم اليومي."
-                    } else {
-                        "تواصل مع مدير النظام لربط أقسامك وموظفيك بحسابك."
-                    },
-                )
-            }
-        } else if (data.unevaluatedToday.isEmpty()) {
-            item {
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = StatusPassBg),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = StatusPass)
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = "ممتاز! اكتمل تقييم جميع الموظفين النشطين اليوم.",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = StatusPass,
-                        )
-                    }
-                }
-            }
-        } else {
-            items(data.unevaluatedToday.take(5), key = { it.id }) { emp ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (canEvaluate) onNavigateToEvaluate(emp)
-                        },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(StatusPendingBg),
-                            contentAlignment = Alignment.Center,
+                        Column(
+                            horizontalAlignment = Alignment.Start,
+                            modifier = Modifier.weight(1f, fill = false),
                         ) {
                             Text(
-                                text = emp.employeeNumber.take(4),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = StatusPending,
-                                fontWeight = FontWeight.Bold,
+                                text = "مطاعم المذاق اليمني",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = CairoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 16.sp,
+                                ),
+                                color = HomeDarkText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(emp.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                             Text(
-                                "${emp.departmentName} • ${emp.supervisorName}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = "طعم أصيل .. بجودة عالية",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = TajawalFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 10.sp,
+                                    lineHeight = 13.sp,
+                                ),
+                                color = HomeMaroon,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        if (canEvaluate) {
-                            Surface(shape = RoundedCornerShape(10.dp), color = YemeniCrimsonContainer) {
-                                Text(
-                                    text = "قيّم الآن",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = YemeniCrimson,
+                    }
+
+                    // End (Left in RTL): Properly padded maroon pill badge showing "مرحباً بك" + role
+                    Surface(
+                        onClick = { showAccountDialog = true },
+                        shape = RoundedCornerShape(24.dp),
+                        color = HomeMaroon,
+                        border = BorderStroke(0.8.dp, HomeGoldBorder.copy(alpha = 0.55f)),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .widthIn(min = 74.dp)
+                            .testTag("home_role_badge_button"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = "مرحباً بك",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = TajawalFontFamily,
+                                    fontSize = 9.5.sp,
+                                    lineHeight = 11.sp,
+                                ),
+                                color = HomeGold,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = user.roleEnum.labelAr,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = CairoFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    fontSize = 10.5.sp,
+                                    lineHeight = 13.sp,
+                                ),
+                                color = PureWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(color = HomeDivider, thickness = 1.dp)
+            }
+        }
+
+        // Scrollable Body Content
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .weight(1f),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // 2. HERO BANNER CARD (24dp corners, deep maroon gradient #781220 -> #4A0912, thin gold border #C8A15A)
+            item {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.3.dp, HomeGoldBorder),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = 8.dp,
+                            shape = RoundedCornerShape(24.dp),
+                            ambientColor = HomeMaroonDeep.copy(alpha = 0.45f),
+                            spotColor = HomeMaroonDeep.copy(alpha = 0.45f),
+                        ),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(HomeMaroon, HomeMaroonDeep),
                                 )
+                            )
+                            .padding(horizontal = 18.dp, vertical = 20.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            // Start (Right in RTL): Title, Gold Subheading, Cream Body Text
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "إنتاج المذاق",
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontFamily = CairoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 26.sp,
+                                        lineHeight = 32.sp,
+                                    ),
+                                    color = PureWhite,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "بجودة إنتاج المذاق في مطاعم المذاق اليمني",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = CairoFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.5.sp,
+                                        lineHeight = 20.sp,
+                                    ),
+                                    color = HomeGold,
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = "منصة متكاملة في شركة مطاعم المذاق اليمني لمتابعة جودة الأداء اليومي للموظفين، بالالتزام، النظافة، وسرعة الإنجاز.",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = TajawalFontFamily,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 19.sp,
+                                    ),
+                                    color = HomeCreamBody,
+                                )
+                            }
+
+                            Spacer(Modifier.width(14.dp))
+
+                            // End (Left in RTL): Rounded square icon box with gold border and checkmark
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = PureWhite.copy(alpha = 0.08f),
+                                border = BorderStroke(1.5.dp, HomeGoldBorder),
+                                modifier = Modifier.size(56.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = "جودة إنتاج المذاق",
+                                        tint = PureWhite,
+                                        modifier = Modifier.size(28.dp),
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        if (data.departmentReports.isNotEmpty()) {
+            // 3. TWO-COLUMN EMPLOYEE-FOCUSED ACTION GRID (ONLY 5 CARDS)
             item {
-                Spacer(Modifier.height(4.dp))
-                SectionHeader(title = "أداء الأقسام هذا الشهر", subtitle = "مرتبة حسب المتوسط الشهري")
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Row 1: Daily Employee Evaluation + Reports & Analytics
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        EmployeeActionCard(
+                            icon = Icons.Outlined.FactCheck,
+                            title = "تقييم الموظفين اليومي",
+                            subtitle = "الحضور والتقييم الأساسي",
+                            onClick = {
+                                if (canEvaluate) onNavigateToEvaluate(data.unevaluatedToday.firstOrNull())
+                                else onNavigateToEmployeeReports()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("card_evaluate"),
+                        )
+                        EmployeeActionCard(
+                            icon = Icons.Outlined.Analytics,
+                            title = "التقارير والتحليلات",
+                            subtitle = "أداء الموظفين والمنشأة",
+                            onClick = onNavigateToAnalyticsReports,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("card_reports"),
+                        )
+                    }
+
+                    // Row 2: Employee Reports + Incentives Nomination
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        EmployeeActionCard(
+                            icon = Icons.Outlined.Description,
+                            title = "تقارير الموظفين",
+                            subtitle = "يومي وأسبوعي وشهري",
+                            onClick = onNavigateToEmployeeReports,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("card_employee_reports"),
+                        )
+                        EmployeeActionCard(
+                            icon = Icons.Outlined.EmojiEvents,
+                            title = "ترشيح الحوافز",
+                            subtitle = "كشف ومراجعات الحوافز",
+                            onClick = onNavigateToIncentives,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("card_incentives"),
+                        )
+                    }
+
+                    // Row 3: Employee Management (full-width balanced 5th card in same cream/gold/maroon style)
+                    WideEmployeeActionCard(
+                        icon = Icons.Outlined.Badge,
+                        title = "إدارة الموظفين",
+                        subtitle = "إضافة وتعديل ونقل وإيقاف",
+                        onClick = {
+                            if (user.roleEnum != UserRole.HR) onNavigateToStaff()
+                            else onNavigateToEmployeeReports()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("card_manage_employees"),
+                    )
+                }
             }
-            items(data.departmentReports.take(6), key = { it.department.id }) { report ->
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
+
+            // Admin Initial Setup Banner (only if structure is empty; employee-focused wording)
+            if (user.roleEnum == UserRole.ADMIN && (data.departments.isEmpty() || data.criteria.isEmpty())) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = GoldenAmberContainer),
+                        border = BorderStroke(1.2.dp, GoldenAmber),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.AutoFixHigh, contentDescription = null, tint = GoldenAmberDark)
+                                Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "${report.rank}. ${report.department.name}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = "المشرف: ${report.department.supervisorName} • ${report.evaluatedTodayCount}/${report.employeeCount} مقيّم اليوم",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = "تهيئة الهيكل الأولي لتطبيق إنتاج المذاق",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = CairoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = HomeDarkText,
                                 )
                             }
-                            ScoreBadge(percent = report.averagePercent)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "اضغط لإنشاء معايير تقييم الموظفين العشرة والهيكل التشغيلي وسياسة الحوافز دفعة واحدة.",
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = TajawalFontFamily),
+                                color = HomeDarkText.copy(alpha = 0.85f),
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                onClick = onSeedInitialData,
+                                enabled = !isBusy,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = HomeMaroon),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("seed_initial_data_button"),
+                            ) {
+                                if (isBusy) {
+                                    CircularProgressIndicator(Modifier.size(20.dp), color = PureWhite, strokeWidth = 2.dp)
+                                } else {
+                                    Text(
+                                        text = "تهيئة المعايير والهيكل الآن",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFamily = CairoFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                    )
+                                }
+                            }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        LinearProgressIndicator(
-                            progress = { (report.averagePercent / 100.0).toFloat().coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(7.dp)
-                                .clip(CircleShape),
-                            color = if (report.averagePercent >= 80.0) StatusPass else if (report.averagePercent >= 60.0) GoldenAmber else YemeniCrimson,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                            strokeCap = StrokeCap.Round,
+                    }
+                }
+            }
+
+            // Pending Account Approval Alert for Admin
+            if (user.roleEnum == UserRole.ADMIN && pendingUsersCount > 0) {
+                item {
+                    Surface(
+                        onClick = onNavigateToAdmin,
+                        shape = RoundedCornerShape(16.dp),
+                        color = HomeMaroonSoft,
+                        border = BorderStroke(1.dp, HomeMaroon.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("pending_users_alert_card"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Default.PendingActions, contentDescription = null, tint = HomeMaroon)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = "يوجد ($pendingUsersCount) حساب جديد بانتظار التفعيل وتحديد الصلاحيات.",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = CairoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                ),
+                                color = HomeMaroon,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Below-the-fold Employee Completion Snapshot (strictly employee-focused)
+            item {
+                Spacer(Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "الموظفون غير المقيّمين اليوم",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = CairoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = HomeDarkText,
+                        )
+                        Text(
+                            text = "${data.unevaluatedToday.size} موظف متبقٍ من إجمالي ${data.activeEmployeesCount}",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TajawalFontFamily),
+                            color = HomeMutedText,
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = HomeCardSurface,
+                        border = BorderStroke(1.dp, HomeCardBorder),
+                    ) {
+                        Text(
+                            text = "${data.todayCompletionPercent.toInt()}%",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = CairoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = HomeMaroon,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
                 }
             }
+
+            if (data.activeEmployeesCount == 0) {
+                item {
+                    EmptyStateCard(
+                        icon = Icons.Outlined.Groups,
+                        title = "لا يوجد موظفون مسجلون في نطاقك",
+                        message = if (user.roleEnum == UserRole.ADMIN) {
+                            "ابدأ بإضافة الموظفين من بطاقة (إدارة الموظفين) لتفعيل التقييم اليومي."
+                        } else {
+                            "تواصل مع مدير النظام لربط الموظفين بحسابك."
+                        },
+                    )
+                }
+            } else if (data.unevaluatedToday.isEmpty()) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = StatusPassBg),
+                        border = BorderStroke(1.dp, StatusPass.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = StatusPass)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = "ممتاز! اكتمل تقييم جميع الموظفين النشطين اليوم.",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = CairoFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = StatusPass,
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(data.unevaluatedToday.take(5), key = { it.id }) { emp ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = HomeCardSurface,
+                        border = BorderStroke(1.dp, HomeCardBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (canEvaluate) onNavigateToEvaluate(emp)
+                            },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(StatusPendingBg),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = emp.employeeNumber.take(4),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = CairoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = StatusPending,
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = emp.name,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = CairoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = HomeDarkText,
+                                )
+                                Text(
+                                    text = "المشرف: ${emp.supervisorName}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = TajawalFontFamily),
+                                    color = HomeMutedText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (canEvaluate) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = HomeMaroonSoft,
+                                ) {
+                                    Text(
+                                        text = "قيّم الآن",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = CairoFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        color = HomeMaroon,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(Modifier.height(6.dp)) }
         }
     }
 
     if (showAccountDialog) {
         AlertDialog(
             onDismissRequest = { showAccountDialog = false },
-            title = { Text("بيانات الحساب") },
+            containerColor = HomeCardSurface,
+            title = {
+                Text(
+                    text = "بيانات الحساب",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = CairoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = HomeDarkText,
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("الاسم: ${user.displayName}", style = MaterialTheme.typography.titleSmall)
-                    Text("البريد: ${user.email}", style = MaterialTheme.typography.bodySmall)
-                    Text("الدور: ${user.roleEnum.labelAr}", style = MaterialTheme.typography.bodyMedium, color = YemeniCrimson, fontWeight = FontWeight.Bold)
-                    Text("التاريخ: ${data.todayDate}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (user.roleEnum == UserRole.SUPERVISOR) {
-                        Text("الأقسام المسندة: ${data.departments.size}", style = MaterialTheme.typography.bodySmall)
-                    }
+                    Text("الاسم: ${user.displayName}", style = MaterialTheme.typography.titleSmall.copy(fontFamily = CairoFontFamily), color = HomeDarkText)
+                    Text("البريد: ${user.email}", style = MaterialTheme.typography.bodySmall.copy(fontFamily = TajawalFontFamily), color = HomeMutedText)
+                    Text(
+                        text = "الدور: ${user.roleEnum.labelAr}",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = CairoFontFamily, fontWeight = FontWeight.Bold),
+                        color = HomeMaroon,
+                    )
+                    Text(
+                        text = "التاريخ: ${data.todayDate}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = TajawalFontFamily),
+                        color = HomeMutedText,
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = { showAccountDialog = false; onSignOut() },
-                    colors = ButtonDefaults.buttonColors(containerColor = YemeniCrimson),
+                    colors = ButtonDefaults.buttonColors(containerColor = HomeMaroon),
+                    shape = RoundedCornerShape(12.dp),
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("تسجيل الخروج")
+                    Text("تسجيل الخروج", fontFamily = CairoFontFamily, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAccountDialog = false }) { Text("إغلاق") }
+                TextButton(onClick = { showAccountDialog = false }) {
+                    Text("إغلاق", fontFamily = CairoFontFamily, color = HomeMutedText)
+                }
             },
         )
     }
 }
 
 @Composable
-private fun ReferenceActionCard(
+private fun EmployeeActionCard(
     icon: ImageVector,
     title: String,
     subtitle: String,
@@ -753,54 +742,72 @@ private fun ReferenceActionCard(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
-        modifier = modifier.height(148.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = HomeCardSurface,
+        border = BorderStroke(1.dp, HomeCardBorder),
+        shadowElevation = 2.dp,
+        modifier = modifier.height(156.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 8.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = CharcoalInk,
-                modifier = Modifier.size(28.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(HomeMaroonSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = HomeMaroon,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = CairoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        lineHeight = 18.sp,
+                    ),
+                    color = HomeDarkText,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = TajawalFontFamily,
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp,
+                    ),
+                    color = HomeMutedText,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+
             Box(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(YemeniCrimson),
+                    .background(HomeMaroon),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    imageVector = Icons.Rounded.ChevronLeft,
                     contentDescription = null,
                     tint = PureWhite,
                     modifier = Modifier.size(18.dp),
@@ -811,29 +818,87 @@ private fun ReferenceActionCard(
 }
 
 @Composable
-private fun StripMetricItem(
-    value: String,
-    label: String,
+private fun WideEmployeeActionCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.padding(horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = HomeCardSurface,
+        border = BorderStroke(1.dp, HomeCardBorder),
+        shadowElevation = 2.dp,
+        modifier = modifier,
     ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(HomeMaroonSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = HomeMaroon,
+                        modifier = Modifier.size(25.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = CairoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp,
+                        ),
+                        color = HomeDarkText,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = TajawalFontFamily,
+                            fontSize = 12.sp,
+                        ),
+                        color = HomeMutedText,
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(10.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(HomeMaroon),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronLeft,
+                    contentDescription = null,
+                    tint = PureWhite,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+        }
     }
 }

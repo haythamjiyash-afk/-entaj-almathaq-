@@ -713,5 +713,5 @@ private fun exportActivityLogsCsv(context: Context, logs: List<AuditLog>) {
             ).joinToString(",") { esc(it) }
         )
     }
-    DateUtils.shareCsvReport(context, "سجل نشاط فريق الإنتاج - مطاعم المذاق اليمني", sb.toString())
+    DateUtils.shareCsvReport(context, "سجل نشاط إنتاج المذاق - مطاعم المذاق اليمني", sb.toString())
 }

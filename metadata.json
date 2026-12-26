@@ -1,5 +1,5 @@
 {
-  "name": "فريق الإنتاج",
+  "name": "إنتاج المذاق",
   "description": "نظام إداري ورقابي لمتابعة أداء موظفي الإنتاج في مطاعم المذاق اليمني، والتقييم اليومي والتقارير والحوافز بصلاحيات متعددة.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

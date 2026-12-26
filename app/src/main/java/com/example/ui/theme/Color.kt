@@ -2,28 +2,29 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Official Al-Mathaq Al-Yemeni Brand Palette (matched to attached reference UI & official logo)
-val YemeniCrimson = Color(0xFFA81924)
-val YemeniCrimsonDeep = Color(0xFF8B111B)
-val YemeniCrimsonBright = Color(0xFFC8232E)
-val YemeniCrimsonDark = Color(0xFF750E16)
-val YemeniCrimsonLight = Color(0xFFD6323D)
-val YemeniCrimsonContainer = Color(0xFFFCECEE)
+// Official Al-Mathaq Al-Yemeni Unified Brand Palette
+val YemeniCrimson = Color(0xFF781220)
+val YemeniCrimsonDeep = Color(0xFF4A0912)
+val YemeniCrimsonBright = Color(0xFF9E1B2B)
+val YemeniCrimsonDark = Color(0xFF4A0912)
+val YemeniCrimsonLight = Color(0xFFC23A4A)
+val YemeniCrimsonContainer = Color(0xFFF6E8EA)
 
-val GoldenAmber = Color(0xFFE39B30)
-val GoldenAmberDark = Color(0xFFB5720C)
-val GoldenAmberLight = Color(0xFFF2B653)
-val GoldenAmberContainer = Color(0xFFFFF5E4)
+val BrandOrangeAccent = Color(0xFFD96B27)
+val GoldenAmber = Color(0xFFC8A15A)
+val GoldenAmberDark = Color(0xFF9B7228)
+val GoldenAmberLight = Color(0xFFE6C67A)
+val GoldenAmberContainer = Color(0xFFFBF3E0)
 
-val CharcoalInk = Color(0xFF262A2E)
-val CharcoalSurface = Color(0xFF3E474E)
-val SlateSecondary = Color(0xFF5D646B)
-val SlateMuted = Color(0xFF8B9299)
+val CharcoalInk = Color(0xFF281912)
+val CharcoalSurface = Color(0xFF43352D)
+val SlateSecondary = Color(0xFF6B5B4E)
+val SlateMuted = Color(0xFF948578)
 
-val WarmCanvas = Color(0xFFF8F6F4)
+val WarmCanvas = Color(0xFFF5EFE2)
 val PureWhite = Color(0xFFFFFFFF)
-val SoftBorder = Color(0xFFE7E1DC)
-val ElevatedTint = Color(0xFFF3EFEA)
+val SoftBorder = Color(0xFFE0D2B8)
+val ElevatedTint = Color(0xFFF3EFE6)
 
 // Semantic Evaluation & Workflow Status Colors
 val StatusPass = Color(0xFF1A7A43)
@@ -54,4 +55,20 @@ val LoginBurgundyDeep = Color(0xFF5D0D18)
 val LoginOverlayTop = Color(0xDBF6EDE0)
 val LoginOverlayMid = Color(0x9CE8D7BE)
 val LoginOverlayBottom = Color(0xDB24150C)
+
+// Home Dashboard Cream, Maroon & Gold Palette
+val HomeCreamBg = Color(0xFFF5EFE2)
+val HomeTopBarCream = Color(0xFFFBF7EE)
+val HomeCardSurface = Color(0xFFFFFDF8)
+val HomeCardBorder = Color(0xFFE0D2B8)
+val HomeDivider = Color(0xFFE5DAC4)
+val HomeMaroon = Color(0xFF781220)
+val HomeMaroonDeep = Color(0xFF4A0912)
+val HomeMaroonSoft = Color(0xFFF6E8EA)
+val HomeGold = Color(0xFFE6C67A)
+val HomeGoldBorder = Color(0xFFC8A15A)
+val HomeDarkText = Color(0xFF281912)
+val HomeMutedText = Color(0xFF6B5B4E)
+val HomeCreamBody = Color(0xFFF7EFE2)
+
 

@@ -78,6 +78,8 @@ import java.util.Locale
 @Composable
 fun ReportsScreen(
     data: DashboardData,
+    initialTab: Int? = null,
+    onConsumeInitialTab: () -> Unit = {},
     onSaveReport: (
         monthKey: String,
         title: String,
@@ -93,6 +95,12 @@ fun ReportsScreen(
     val context = LocalContext.current
     val canArchiveReports = data.currentUser.roleEnum != UserRole.SUPERVISOR
     var selectedTab by remember { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(initialTab, canArchiveReports) {
+        if (initialTab != null) {
+            selectedTab = if (initialTab == 3 && !canArchiveReports) 0 else initialTab.coerceIn(0, 3)
+            onConsumeInitialTab()
+        }
+    }
     var searchQuery by remember { mutableStateOf("") }
     var showArchiveDialog by remember { mutableStateOf(false) }
 
@@ -270,7 +278,7 @@ fun ReportsScreen(
                                 )
                             }
                         }
-                        DateUtils.shareCsvReport(context, "تقرير فريق الإنتاج - $selectedMonth", csv)
+                        DateUtils.shareCsvReport(context, "تقرير إنتاج المذاق - $selectedMonth", csv)
                     },
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.weight(1f).height(48.dp).testTag("export_report_button"),
@@ -572,7 +580,7 @@ fun ReportsScreen(
         val avg = if (monthEvaluations.isEmpty()) 0.0 else monthEvaluations.map { it.percentageScore }.average()
         val topDept = departmentReports.firstOrNull()?.department?.name.orEmpty()
         val topEmp = employeeReports.firstOrNull { it.monthlyAvgPercent != null }?.employee?.name.orEmpty()
-        var title by remember { mutableStateOf("تقرير أداء فريق الإنتاج - $selectedMonth") }
+        var title by remember { mutableStateOf("تقرير أداء إنتاج المذاق - $selectedMonth") }
         var notes by remember { mutableStateOf("نسخة سحابية رسمية تشمل ${data.employees.size} موظفاً و${monthEvaluations.size} تقييماً لشهر $selectedMonth.") }
         AlertDialog(
             onDismissRequest = { showArchiveDialog = false },
