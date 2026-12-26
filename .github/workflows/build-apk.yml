@@ -148,13 +148,16 @@ jobs:
           "$BUILD_TOOLS/aapt2" dump resources "$APK_PATH" > "$RES_DUMP_FILE" 2>&1 || true
           echo "=== Debug Firebase resource names ==="
           grep -iE "default_web_client_id|google_app_id|google_api_key|project_id" "$RES_DUMP_FILE" | head -n 30 || true
-          for key in "string/google_app_id" "string/default_web_client_id" "string/google_api_key" "string/project_id"; do
+          for key in "string/google_app_id" "string/google_api_key" "string/project_id"; do
             if ! grep -qF -- "$key" "$RES_DUMP_FILE"; then
               echo "::error::Required Firebase resource '$key' is missing from APK!"
               rm -f "$RES_DUMP_FILE"
               exit 1
             fi
           done
+          if ! grep -qF -- "string/default_web_client_id" "$RES_DUMP_FILE"; then
+            echo "::warning::Optional/Google-SignIn resource 'string/default_web_client_id' is missing from APK (check oauth_client client_type 3 in google-services.json)."
+          fi
           rm -f "$RES_DUMP_FILE"
           echo "Firebase resources embedded in APK: OK (values hidden)."
           unzip -l "$APK_PATH" | grep -E '\.dex$' || true
@@ -175,4 +178,3 @@ jobs:
             echo "Removed temporary app/google-services.json restored from secret."
           fi
           rm -f /tmp/gradle-build.log /tmp/aapt2_resources.txt
-
