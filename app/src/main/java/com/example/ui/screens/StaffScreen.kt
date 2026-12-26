@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AppIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,14 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -153,7 +148,7 @@ fun StaffScreen(
                 if (filtered.isEmpty()) {
                     Box(modifier = Modifier.padding(16.dp)) {
                         EmptyStateCard(
-                            icon = Icons.Default.Groups,
+                            icon = AppIcons.GroupsFilled,
                             title = "لا يوجد موظفون مطابقون",
                             message = if (isAdmin) "اضغط على زر (إضافة موظف) لتسجيل موظفي الإنتاج." else "لا توجد سجلات موظفين في نطاقك.",
                         )
@@ -205,7 +200,7 @@ fun StaffScreen(
                                             shape = RoundedCornerShape(10.dp),
                                             modifier = Modifier.height(48.dp),
                                         ) {
-                                            Icon(Icons.Default.History, contentDescription = "السجل", modifier = Modifier.size(16.dp))
+                                            Icon(AppIcons.HistoryFilled, contentDescription = "السجل", modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(4.dp))
                                             Text("السجل", style = MaterialTheme.typography.labelMedium)
                                         }
@@ -215,7 +210,7 @@ fun StaffScreen(
                                                 shape = RoundedCornerShape(10.dp),
                                                 modifier = Modifier.height(48.dp),
                                             ) {
-                                                Icon(Icons.Default.SwapHoriz, contentDescription = "نقل", modifier = Modifier.size(16.dp))
+                                                Icon(AppIcons.SwapHoriz, contentDescription = "نقل", modifier = Modifier.size(16.dp))
                                                 Spacer(Modifier.width(4.dp))
                                                 Text("نقل", style = MaterialTheme.typography.labelMedium)
                                             }
@@ -224,7 +219,7 @@ fun StaffScreen(
                                             }
                                             IconButton(onClick = { archiveEmpTarget = emp }) {
                                                 Icon(
-                                                    imageVector = if (emp.active) Icons.Default.Archive else Icons.Default.RestoreFromTrash,
+                                                    imageVector = if (emp.active) AppIcons.Archive else AppIcons.RestoreFromTrash,
                                                     contentDescription = if (emp.active) "إيقاف وأرشفة الموظف" else "إعادة تفعيل الموظف",
                                                     tint = if (emp.active) StatusFail else StatusPass,
                                                 )
@@ -259,7 +254,7 @@ fun StaffScreen(
                 if (grouped.isEmpty()) {
                     Box(modifier = Modifier.padding(16.dp)) {
                         EmptyStateCard(
-                            icon = Icons.Default.Apartment,
+                            icon = AppIcons.Apartment,
                             title = "لا توجد أقسام مطابقة",
                             message = "يمكن لمدير النظام تهيئة الأقسام الـ 16 من الرئيسية أو إضافة قسم جديد من هنا.",
                         )
@@ -322,7 +317,7 @@ fun StaffScreen(
                                             }
                                             IconButton(onClick = { archiveDeptTarget = dept }) {
                                                 Icon(
-                                                    imageVector = if (dept.active) Icons.Default.Archive else Icons.Default.RestoreFromTrash,
+                                                    imageVector = if (dept.active) AppIcons.Archive else AppIcons.RestoreFromTrash,
                                                     contentDescription = if (dept.active) "إيقاف وأرشفة القسم" else "إعادة تفعيل القسم",
                                                     tint = if (dept.active) StatusFail else StatusPass,
                                                 )

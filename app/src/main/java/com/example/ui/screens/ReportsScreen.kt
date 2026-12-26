@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AppIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,15 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SupervisorAccount
-import androidx.compose.material.icons.filled.TrendingDown
-import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -258,7 +252,7 @@ fun ReportsScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = YemeniCrimson),
                         modifier = Modifier.weight(1f).height(48.dp).testTag("archive_report_button"),
                     ) {
-                        Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("حفظ سحابياً", maxLines = 1)
                     }
@@ -301,7 +295,7 @@ fun ReportsScreen(
                 }
                 if (filtered.isEmpty()) {
                     Box(modifier = Modifier.padding(16.dp)) {
-                        EmptyStateCard(Icons.Default.Groups, "لا توجد بيانات مطابقة", "أضف موظفين وأنجز تقييماتهم لشهر $selectedMonth أو عدّل عبارة البحث.")
+                        EmptyStateCard(AppIcons.GroupsFilled, "لا توجد بيانات مطابقة", "أضف موظفين وأنجز تقييماتهم لشهر $selectedMonth أو عدّل عبارة البحث.")
                     }
                 } else {
                     LazyColumn(
@@ -347,7 +341,7 @@ fun ReportsScreen(
                                         Spacer(Modifier.height(8.dp))
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Icon(
-                                                imageVector = if (report.trendDelta > 0) Icons.Default.TrendingUp else Icons.Default.TrendingDown,
+                                                imageVector = if (report.trendDelta > 0) AppIcons.TrendingUp else AppIcons.TrendingDown,
                                                 contentDescription = null,
                                                 tint = if (report.trendDelta > 0) StatusPass else StatusFail,
                                                 modifier = Modifier.size(16.dp),
@@ -399,7 +393,7 @@ fun ReportsScreen(
                 }
                 if (filtered.isEmpty()) {
                     Box(modifier = Modifier.padding(16.dp)) {
-                        EmptyStateCard(Icons.Default.Apartment, "لا توجد أقسام مطابقة", "عدّل البحث أو هيّئ الأقسام من لوحة التحكم.")
+                        EmptyStateCard(AppIcons.Apartment, "لا توجد أقسام مطابقة", "عدّل البحث أو هيّئ الأقسام من لوحة التحكم.")
                     }
                 } else {
                     LazyColumn(
@@ -466,7 +460,7 @@ fun ReportsScreen(
                 }
                 if (filtered.isEmpty()) {
                     Box(modifier = Modifier.padding(16.dp)) {
-                        EmptyStateCard(Icons.Default.SupervisorAccount, "لا توجد بيانات مشرفين مطابقة", "سيتم تجميع أداء المشرفين تلقائياً من أقسامهم.")
+                        EmptyStateCard(AppIcons.SupervisorAccount, "لا توجد بيانات مشرفين مطابقة", "سيتم تجميع أداء المشرفين تلقائياً من أقسامهم.")
                     }
                 } else {
                     LazyColumn(
@@ -519,7 +513,7 @@ fun ReportsScreen(
                 if (data.savedReports.isEmpty()) {
                     Box(modifier = Modifier.padding(16.dp)) {
                         EmptyStateCard(
-                            icon = Icons.Default.HistoryEdu,
+                            icon = AppIcons.HistoryEdu,
                             title = "لا توجد تقارير محفوظة سحابياً",
                             message = "اضغط على (حفظ سحابياً) من تبويبات التقارير لأرشفة نسخة معتمدة ومشاركتها عبر جميع الأجهزة.",
                         )

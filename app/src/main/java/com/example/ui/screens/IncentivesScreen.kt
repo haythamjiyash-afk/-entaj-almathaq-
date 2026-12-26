@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AppIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -162,7 +161,7 @@ fun IncentivesScreen(
                 if (candidates.isEmpty()) {
                     item {
                         EmptyStateCard(
-                            icon = Icons.Default.EmojiEvents,
+                            icon = AppIcons.EmojiEventsFilled,
                             title = "لا يوجد مرشحون جدد حالياً",
                             message = "يظهر هنا تلقائياً الموظفون الذين حققوا الحد الأدنى للمتوسط الشهري ولم يُرشّحوا بعد هذا الشهر.",
                         )
@@ -209,7 +208,7 @@ fun IncentivesScreen(
             if (filteredIncentives.isEmpty()) {
                 Box(modifier = Modifier.padding(16.dp)) {
                     EmptyStateCard(
-                        icon = Icons.Default.EmojiEvents,
+                        icon = AppIcons.EmojiEventsFilled,
                         title = "لا توجد سجلات مطابقة",
                         message = "ستظهر هنا جميع الترشيحات وحالات القبول أو الرفض مع أسبابها.",
                     )
@@ -272,7 +271,7 @@ fun IncentivesScreen(
                                             shape = RoundedCornerShape(10.dp),
                                             modifier = Modifier.height(48.dp),
                                         ) {
-                                            Icon(Icons.Default.NoteAdd, contentDescription = "ملاحظة")
+                                            Icon(AppIcons.NoteAdd, contentDescription = "ملاحظة")
                                             Spacer(Modifier.width(4.dp))
                                             Text("ملاحظة")
                                         }

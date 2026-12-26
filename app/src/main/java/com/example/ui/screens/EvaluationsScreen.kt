@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AppIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -21,16 +22,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.History
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -194,7 +191,7 @@ fun EvaluationsScreen(
             if (activeEmps.isEmpty()) {
                 Box(modifier = Modifier.padding(16.dp)) {
                     EmptyStateCard(
-                        icon = Icons.Default.Groups,
+                        icon = AppIcons.GroupsFilled,
                         title = "لا يوجد موظفون مطابقون",
                         message = "عدّل عبارة البحث أو تواصل مع مدير النظام لإضافة الموظفين.",
                     )
@@ -321,7 +318,7 @@ fun EvaluationsScreen(
             if (filteredEvals.isEmpty()) {
                 Box(modifier = Modifier.padding(16.dp)) {
                     EmptyStateCard(
-                        icon = Icons.Default.History,
+                        icon = AppIcons.HistoryFilled,
                         title = "لا توجد تقييمات مطابقة",
                         message = "ستظهر هنا جميع التقييمات اليومية المحفوظة سحابياً مرتبة من الأحدث للأقدم.",
                     )
@@ -586,7 +583,7 @@ private fun DailyEvaluationForm(
                             )
                             CriterionToggleChip(
                                 label = "لا ينطبق",
-                                icon = Icons.Default.Block,
+                                icon = AppIcons.Block,
                                 selected = currentStatus == CriterionStatus.NA,
                                 activeColor = StatusNa,
                                 activeBg = StatusNaBg,
@@ -708,7 +705,7 @@ private fun DailyEvaluationForm(
                         if (isBusy) {
                             CircularProgressIndicator(Modifier.size(22.dp), color = PureWhite, strokeWidth = 2.dp)
                         } else {
-                            Icon(Icons.Default.Save, contentDescription = null)
+                            Icon(AppIcons.Save, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = if (isEditMode) "حفظ التعديل وتوثيق السبب" else "حفظ وإرسال التقييم اليومي",

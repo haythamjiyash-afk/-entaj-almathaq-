@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AppIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -27,23 +28,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PendingActions
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.FactCheck
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -281,7 +270,7 @@ fun MainAppScaffold(
                                 onClick = onSignOut,
                                 modifier = Modifier.testTag("sign_out_button"),
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "تسجيل الخروج")
+                                Icon(AppIcons.LogoutAutoMirrored, contentDescription = "تسجيل الخروج")
                             }
                         },
                     )
@@ -462,33 +451,33 @@ fun MainAppScaffold(
 
                 if (AppDest.EVALUATIONS in destinations) {
                     MenuSheetRow(
-                        icon = Icons.Outlined.FactCheck,
+                        icon = AppIcons.FactCheckOutlined,
                         title = "تقييم الموظفين اليومي",
                         subtitle = "إدخال أو مراجعة تقييم اليوم",
                         onClick = { showMenuSheet = false; currentDest = AppDest.EVALUATIONS },
                     )
                 }
                 MenuSheetRow(
-                    icon = Icons.Outlined.Analytics,
+                    icon = AppIcons.AnalyticsOutlined,
                     title = "التقارير والتحليلات",
                     subtitle = "أداء الموظفين والمنشأة",
                     onClick = openReportsTab0,
                 )
                 MenuSheetRow(
-                    icon = Icons.Outlined.History,
+                    icon = AppIcons.HistoryOutlined,
                     title = "تقارير سابقة",
                     subtitle = if (role != UserRole.SUPERVISOR) "الأرشيف الشهري (${data.savedReports.size})" else "مراجعة الأشهر السابقة",
                     onClick = openPastReports,
                 )
                 MenuSheetRow(
-                    icon = Icons.Outlined.EmojiEvents,
+                    icon = AppIcons.EmojiEventsOutlined,
                     title = "ترشيح الحوافز",
                     subtitle = "كشف ومراجعات الحوافز",
                     onClick = { showMenuSheet = false; currentDest = AppDest.INCENTIVES },
                 )
                 if (AppDest.STAFF in destinations) {
                     MenuSheetRow(
-                        icon = Icons.Outlined.Badge,
+                        icon = AppIcons.BadgeOutlined,
                         title = "إدارة الموظفين",
                         subtitle = "إضافة وتعديل ونقل وإيقاف",
                         onClick = { showMenuSheet = false; currentDest = AppDest.STAFF },
@@ -496,7 +485,7 @@ fun MainAppScaffold(
                 }
                 if (AppDest.ADMIN in destinations) {
                     MenuSheetRow(
-                        icon = Icons.Default.AdminPanelSettings,
+                        icon = AppIcons.AdminPanelSettings,
                         title = "الإدارة والصلاحيات",
                         subtitle = "المستخدمون والمعايير والسياسات وسجل النشاط",
                         onClick = { showMenuSheet = false; currentDest = AppDest.ADMIN },
@@ -520,7 +509,7 @@ fun MainAppScaffold(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = StatusFail, modifier = Modifier.size(20.dp))
+                        Icon(AppIcons.LogoutAutoMirrored, contentDescription = null, tint = StatusFail, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "تسجيل الخروج",
@@ -589,7 +578,7 @@ fun MainAppScaffold(
                     if (pendingUsersCount > 0) {
                         item {
                             NotificationItemCard(
-                                icon = Icons.Default.PendingActions,
+                                icon = AppIcons.PendingActions,
                                 tint = HomeMaroon,
                                 bg = HomeMaroonSoft,
                                 title = "طلبات تفعيل حسابات جديدة",
@@ -605,7 +594,7 @@ fun MainAppScaffold(
                     if (data.unevaluatedToday.isNotEmpty()) {
                         item {
                             NotificationItemCard(
-                                icon = Icons.Outlined.FactCheck,
+                                icon = AppIcons.FactCheckOutlined,
                                 tint = StatusPending,
                                 bg = StatusPendingBg,
                                 title = "موظفون غير مقيّمين اليوم",
@@ -626,7 +615,7 @@ fun MainAppScaffold(
                     if (pendingIncentivesCount > 0) {
                         item {
                             NotificationItemCard(
-                                icon = Icons.Outlined.EmojiEvents,
+                                icon = AppIcons.EmojiEventsOutlined,
                                 tint = GoldenAmberDark,
                                 bg = GoldenAmberContainer,
                                 title = "ترشيحات حوافز قيد المراجعة",
@@ -714,7 +703,7 @@ private fun MaroonBottomBar(
                 )
                 MaroonBottomBarItem(
                     label = "تقارير سابقة",
-                    icon = Icons.Outlined.History,
+                    icon = AppIcons.HistoryOutlined,
                     selected = activeTab == BottomNavTab.PAST_REPORTS,
                     badgeCount = 0,
                     onClick = { onSelectTab(BottomNavTab.PAST_REPORTS) },
@@ -842,7 +831,7 @@ private fun MaroonNavRail(
         NavigationRailItem(
             selected = activeTab == BottomNavTab.PAST_REPORTS,
             onClick = { onSelectTab(BottomNavTab.PAST_REPORTS) },
-            icon = { Icon(Icons.Outlined.History, contentDescription = "تقارير سابقة") },
+            icon = { Icon(AppIcons.HistoryOutlined, contentDescription = "تقارير سابقة") },
             label = { Text("تقارير سابقة", fontFamily = CairoFontFamily, maxLines = 1) },
             colors = railColors,
             modifier = Modifier.testTag("rail_past_reports"),
@@ -903,7 +892,7 @@ private fun MenuSheetRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = HomeMaroon)
+            Icon(AppIcons.ChevronLeftRounded, contentDescription = null, tint = HomeMaroon)
         }
     }
 }
@@ -955,7 +944,7 @@ private fun NotificationItemCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = HomeMutedText)
+            Icon(AppIcons.ChevronLeftRounded, contentDescription = null, tint = HomeMutedText)
         }
     }
 }
@@ -963,10 +952,10 @@ private fun NotificationItemCard(
 @Composable
 private fun SyncStatusPill(syncState: SyncState) {
     val (bg, fg, icon) = when (syncState) {
-        SyncState.SYNCED -> Triple(StatusPassBg, StatusPass, Icons.Default.CloudDone)
-        SyncState.SYNCING -> Triple(GoldenAmberContainer, GoldenAmberDark, Icons.Default.CloudSync)
-        SyncState.OFFLINE_CACHE -> Triple(GoldenAmberContainer, GoldenAmberDark, Icons.Default.CloudOff)
-        SyncState.ERROR -> Triple(StatusFailBg, StatusFail, Icons.Default.CloudOff)
+        SyncState.SYNCED -> Triple(StatusPassBg, StatusPass, AppIcons.CloudDone)
+        SyncState.SYNCING -> Triple(GoldenAmberContainer, GoldenAmberDark, AppIcons.CloudSync)
+        SyncState.OFFLINE_CACHE -> Triple(GoldenAmberContainer, GoldenAmberDark, AppIcons.CloudOff)
+        SyncState.ERROR -> Triple(StatusFailBg, StatusFail, AppIcons.CloudOff)
     }
     Surface(
         shape = RoundedCornerShape(12.dp),

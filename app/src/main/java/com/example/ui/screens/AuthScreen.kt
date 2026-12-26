@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AppIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,14 +28,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -392,9 +387,9 @@ fun AuthScreen(
                                 ) {
                                     Icon(
                                         imageVector = if (passwordVisible) {
-                                            Icons.Outlined.VisibilityOff
+                                            AppIcons.VisibilityOffOutlined
                                         } else {
-                                            Icons.Outlined.Visibility
+                                            AppIcons.VisibilityOutlined
                                         },
                                         contentDescription = stringResource(
                                             id = if (passwordVisible) {
@@ -595,7 +590,7 @@ fun AuthScreen(
                             horizontalArrangement = Arrangement.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Default.VerifiedUser,
+                                imageVector = AppIcons.VerifiedUser,
                                 contentDescription = null,
                                 tint = PureWhite.copy(alpha = 0.92f),
                                 modifier = Modifier.size(18.dp),
@@ -810,7 +805,7 @@ fun PendingOrSuspendedScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (isPending) Icons.Default.HourglassTop else Icons.Default.AdminPanelSettings,
+                        imageVector = if (isPending) AppIcons.HourglassTop else AppIcons.AdminPanelSettings,
                         contentDescription = null,
                         tint = if (isPending) GoldenAmberDark else StatusFail,
                         modifier = Modifier.size(28.dp),
@@ -843,7 +838,7 @@ fun PendingOrSuspendedScreen(
                         .height(50.dp)
                         .testTag("pending_sign_out_button"),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "تسجيل الخروج")
+                    Icon(AppIcons.LogoutAutoMirrored, contentDescription = "تسجيل الخروج")
                     Spacer(Modifier.width(8.dp))
                     Text("تسجيل الخروج", fontWeight = FontWeight.Bold)
                 }

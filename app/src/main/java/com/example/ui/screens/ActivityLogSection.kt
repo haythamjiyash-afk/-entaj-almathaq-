@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AppIcons
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -27,19 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FactCheck
-import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -105,13 +96,13 @@ private data class CategoryVisual(
 private fun categoryVisual(category: ActivityCategory): CategoryVisual = when (category) {
     ActivityCategory.CREATE -> CategoryVisual(Icons.Default.AddCircle, StatusPass, StatusPassBg)
     ActivityCategory.UPDATE -> CategoryVisual(Icons.Default.Edit, StatusInfo, StatusInfoBg)
-    ActivityCategory.DELETE_ARCHIVE -> CategoryVisual(Icons.Default.Archive, StatusFail, StatusFailBg)
-    ActivityCategory.RESTORE -> CategoryVisual(Icons.Default.RestoreFromTrash, StatusPass, StatusPassBg)
-    ActivityCategory.EVALUATION -> CategoryVisual(Icons.Default.FactCheck, YemeniCrimson, YemeniCrimsonContainer)
-    ActivityCategory.INCENTIVE -> CategoryVisual(Icons.Default.EmojiEvents, GoldenAmberDark, GoldenAmberContainer)
-    ActivityCategory.PERMISSIONS -> CategoryVisual(Icons.Default.AdminPanelSettings, YemeniCrimson, YemeniCrimsonContainer)
-    ActivityCategory.REPORT -> CategoryVisual(Icons.Default.Description, StatusInfo, StatusInfoBg)
-    ActivityCategory.ALL -> CategoryVisual(Icons.Default.HistoryEdu, StatusNa, StatusNaBg)
+    ActivityCategory.DELETE_ARCHIVE -> CategoryVisual(AppIcons.Archive, StatusFail, StatusFailBg)
+    ActivityCategory.RESTORE -> CategoryVisual(AppIcons.RestoreFromTrash, StatusPass, StatusPassBg)
+    ActivityCategory.EVALUATION -> CategoryVisual(AppIcons.FactCheckFilled, YemeniCrimson, YemeniCrimsonContainer)
+    ActivityCategory.INCENTIVE -> CategoryVisual(AppIcons.EmojiEventsFilled, GoldenAmberDark, GoldenAmberContainer)
+    ActivityCategory.PERMISSIONS -> CategoryVisual(AppIcons.AdminPanelSettings, YemeniCrimson, YemeniCrimsonContainer)
+    ActivityCategory.REPORT -> CategoryVisual(AppIcons.DescriptionFilled, StatusInfo, StatusInfoBg)
+    ActivityCategory.ALL -> CategoryVisual(AppIcons.HistoryEdu, StatusNa, StatusNaBg)
 }
 
 @Composable
@@ -333,7 +324,7 @@ fun ActivityLogSection(
                         onClick = { selectedDateFilter = filter },
                         leadingIcon = {
                             Icon(
-                                Icons.Default.CalendarToday,
+                                AppIcons.CalendarToday,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -354,7 +345,7 @@ fun ActivityLogSection(
         if (filteredLogs.isEmpty()) {
             item {
                 EmptyStateCard(
-                    icon = Icons.Default.HistoryEdu,
+                    icon = AppIcons.HistoryEdu,
                     title = "لا توجد عمليات مطابقة",
                     message = "جرّب تغيير التصنيف أو البحث، وستظهر كل عملية مهمة هنا مع اسم المستخدم ومعرفه وتاريخها ونوعها.",
                 )
@@ -615,7 +606,7 @@ private fun ActivityLogDetailDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(Icons.Default.Badge, contentDescription = null, tint = StatusPass, modifier = Modifier.size(16.dp))
+                        Icon(AppIcons.BadgeFilled, contentDescription = null, tint = StatusPass, modifier = Modifier.size(16.dp))
                         Text(
                             text = "سجل موثّق سحابياً في Firestore ولا يمكن تعديله أو حذفه.",
                             style = MaterialTheme.typography.labelSmall,
@@ -676,7 +667,7 @@ private fun CopyableDetailRow(
             modifier = Modifier.testTag(testTag),
         ) {
             Icon(
-                imageVector = Icons.Default.ContentCopy,
+                imageVector = AppIcons.ContentCopy,
                 contentDescription = "نسخ $label",
                 tint = YemeniCrimson,
                 modifier = Modifier.size(18.dp),

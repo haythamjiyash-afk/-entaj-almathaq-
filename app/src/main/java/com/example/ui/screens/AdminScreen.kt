@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AppIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,14 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.HistoryEdu
-import androidx.compose.material.icons.filled.ManageAccounts
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -132,7 +127,7 @@ fun AdminScreen(
                     }
                     if (filteredUsers.isEmpty()) {
                         item {
-                            EmptyStateCard(Icons.Default.ManageAccounts, "لا توجد حسابات مطابقة", "ستظهر هنا الحسابات المسجلة وطلبات التفعيل.")
+                            EmptyStateCard(AppIcons.ManageAccounts, "لا توجد حسابات مطابقة", "ستظهر هنا الحسابات المسجلة وطلبات التفعيل.")
                         }
                     } else {
                         items(filteredUsers, key = { it.id }) { u ->
@@ -269,7 +264,7 @@ fun AdminScreen(
                                         onSaveCriterion(crit.id, crit.orderIndex, crit.title, crit.description, !crit.active)
                                     }) {
                                         Icon(
-                                            imageVector = if (crit.active) Icons.Default.Archive else Icons.Default.RestoreFromTrash,
+                                            imageVector = if (crit.active) AppIcons.Archive else AppIcons.RestoreFromTrash,
                                             contentDescription = if (crit.active) "تعطيل المعيار" else "إعادة تفعيل المعيار",
                                             tint = if (crit.active) StatusFail else StatusPass,
                                         )
@@ -326,7 +321,7 @@ private fun RbacMatrixCard() {
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = YemeniCrimson)
+                Icon(AppIcons.AdminPanelSettings, contentDescription = null, tint = YemeniCrimson)
                 Spacer(Modifier.width(8.dp))
                 Text("الصلاحيات المطبّقة عبر قواعد الحماية", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
@@ -360,7 +355,7 @@ private fun PolicyEditorCard(
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = YemeniCrimson)
+                Icon(AppIcons.AdminPanelSettings, contentDescription = null, tint = YemeniCrimson)
                 Spacer(Modifier.width(8.dp))
                 Text("مستويات التقدير وسياسة الحوافز", style = MaterialTheme.typography.titleMedium)
             }
@@ -422,7 +417,7 @@ private fun PolicyEditorCard(
                     colors = ButtonDefaults.buttonColors(containerColor = YemeniCrimson),
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {
-                    Icon(Icons.Default.Save, contentDescription = null)
+                    Icon(AppIcons.Save, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
                     Text("حفظ السياسة")
                 }

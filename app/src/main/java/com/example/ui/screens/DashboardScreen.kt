@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AppIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,19 +23,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.PendingActions
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.FactCheck
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -377,7 +368,7 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         EmployeeActionCard(
-                            icon = Icons.Outlined.FactCheck,
+                            icon = AppIcons.FactCheckOutlined,
                             title = "تقييم الموظفين اليومي",
                             subtitle = "الحضور والتقييم الأساسي",
                             onClick = {
@@ -389,7 +380,7 @@ fun DashboardScreen(
                                 .testTag("card_evaluate"),
                         )
                         EmployeeActionCard(
-                            icon = Icons.Outlined.Analytics,
+                            icon = AppIcons.AnalyticsOutlined,
                             title = "التقارير والتحليلات",
                             subtitle = "أداء الموظفين والمنشأة",
                             onClick = onNavigateToAnalyticsReports,
@@ -405,7 +396,7 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         EmployeeActionCard(
-                            icon = Icons.Outlined.Description,
+                            icon = AppIcons.DescriptionOutlined,
                             title = "تقارير الموظفين",
                             subtitle = "يومي وأسبوعي وشهري",
                             onClick = onNavigateToEmployeeReports,
@@ -414,7 +405,7 @@ fun DashboardScreen(
                                 .testTag("card_employee_reports"),
                         )
                         EmployeeActionCard(
-                            icon = Icons.Outlined.EmojiEvents,
+                            icon = AppIcons.EmojiEventsOutlined,
                             title = "ترشيح الحوافز",
                             subtitle = "كشف ومراجعات الحوافز",
                             onClick = onNavigateToIncentives,
@@ -426,7 +417,7 @@ fun DashboardScreen(
 
                     // Row 3: Employee Management (full-width balanced 5th card in same cream/gold/maroon style)
                     WideEmployeeActionCard(
-                        icon = Icons.Outlined.Badge,
+                        icon = AppIcons.BadgeOutlined,
                         title = "إدارة الموظفين",
                         subtitle = "إضافة وتعديل ونقل وإيقاف",
                         onClick = {
@@ -451,7 +442,7 @@ fun DashboardScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.AutoFixHigh, contentDescription = null, tint = GoldenAmberDark)
+                                Icon(AppIcons.AutoFixHigh, contentDescription = null, tint = GoldenAmberDark)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = "تهيئة الهيكل الأولي لتطبيق إنتاج المذاق",
@@ -512,7 +503,7 @@ fun DashboardScreen(
                             modifier = Modifier.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Default.PendingActions, contentDescription = null, tint = HomeMaroon)
+                            Icon(AppIcons.PendingActions, contentDescription = null, tint = HomeMaroon)
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = "يوجد ($pendingUsersCount) حساب جديد بانتظار التفعيل وتحديد الصلاحيات.",
@@ -573,7 +564,7 @@ fun DashboardScreen(
             if (data.activeEmployeesCount == 0) {
                 item {
                     EmptyStateCard(
-                        icon = Icons.Outlined.Groups,
+                        icon = AppIcons.GroupsOutlined,
                         title = "لا يوجد موظفون مسجلون في نطاقك",
                         message = if (user.roleEnum == UserRole.ADMIN) {
                             "ابدأ بإضافة الموظفين من بطاقة (إدارة الموظفين) لتفعيل التقييم اليومي."
@@ -718,7 +709,7 @@ fun DashboardScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = HomeMaroon),
                     shape = RoundedCornerShape(12.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(AppIcons.LogoutAutoMirrored, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("تسجيل الخروج", fontFamily = CairoFontFamily, fontWeight = FontWeight.Bold)
                 }
@@ -807,7 +798,7 @@ private fun EmployeeActionCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.ChevronLeft,
+                    imageVector = AppIcons.ChevronLeftRounded,
                     contentDescription = null,
                     tint = PureWhite,
                     modifier = Modifier.size(18.dp),
@@ -893,7 +884,7 @@ private fun WideEmployeeActionCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.ChevronLeft,
+                    imageVector = AppIcons.ChevronLeftRounded,
                     contentDescription = null,
                     tint = PureWhite,
                     modifier = Modifier.size(19.dp),

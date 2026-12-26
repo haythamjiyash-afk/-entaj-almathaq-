@@ -65,7 +65,8 @@ jobs:
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37" \
             || "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37.0" \
             || echo "Note: android-37 platform will be resolved by Gradle/AGP if available."
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "build-tools;36.0.0" || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "build-tools;37.0.0" \
+            || "$SDKMANAGER" --sdk_root="$SDK_ROOT" "build-tools;36.0.0" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -125,14 +126,30 @@ jobs:
             exit 1
           fi
 
-      - name: Verify APK output
+      - name: Sign (v1+v2+v3) and verify APK output
         run: |
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-          ls -lh "$APK_PATH"
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
           echo "Using build-tools: $BUILD_TOOLS"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK_PATH"
+          # Ensure v1 (JAR) + v2 + v3 signature schemes are all present using the same debug.keystore
+          # for maximum compatibility with OEM installers (e.g. ColorOS/OPPO).
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks debug.keystore \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --ks-key-alias androiddebugkey \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --v4-signing-enabled false \
+            --min-sdk-version 21 \
+            "$APK_PATH"
+          ls -lh "$APK_PATH"
+          "$BUILD_TOOLS/apksigner" verify --min-sdk-version 21 --verbose --print-certs "$APK_PATH"
           "$BUILD_TOOLS/zipalign" -c -v 4 "$APK_PATH" | tail -n 5
+          "$BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK_PATH" | tail -n 5
+          "$BUILD_TOOLS/aapt2" dump badging "$APK_PATH" | grep -E "package:|sdkVersion|targetSdk|application:"
+          unzip -l "$APK_PATH" | grep -E '\.dex$' || true
 
       - name: Upload app-debug.apk artifact
         uses: actions/upload-artifact@v4
