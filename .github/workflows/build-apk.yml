@@ -39,7 +39,6 @@ jobs:
           fi
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-
           SDKMANAGER=""
           for candidate in \
             "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
@@ -50,16 +49,13 @@ jobs:
               break
             fi
           done
-
           if [ -z "$SDKMANAGER" ]; then
             echo "ERROR: sdkmanager not found under $SDK_ROOT"
             exit 1
           fi
-
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           echo "Using sdkmanager: $SDKMANAGER"
-
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools"
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37" \
@@ -137,13 +133,16 @@ jobs:
           "$BUILD_TOOLS/zipalign" -c -v 4 "$APK_PATH" | tail -n 5
           "$BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK_PATH" | tail -n 5
           "$BUILD_TOOLS/aapt2" dump badging "$APK_PATH" | grep -E "package:|sdkVersion|targetSdk|application:"
-          RES_DUMP="$("$BUILD_TOOLS/aapt2" dump resources "$APK_PATH")"
+          RES_DUMP_FILE="/tmp/aapt2_resources.txt"
+          "$BUILD_TOOLS/aapt2" dump resources "$APK_PATH" > "$RES_DUMP_FILE" 2>&1 || true
           for key in "string/google_app_id" "string/default_web_client_id" "string/google_api_key" "string/project_id"; do
-            if ! printf '%s\n' "$RES_DUMP" | grep -q "$key"; then
+            if ! grep -qF -- "$key" "$RES_DUMP_FILE"; then
               echo "::error::Required Firebase resource '$key' is missing from APK!"
+              rm -f "$RES_DUMP_FILE"
               exit 1
             fi
           done
+          rm -f "$RES_DUMP_FILE"
           echo "Firebase resources embedded in APK: OK (values hidden)."
           unzip -l "$APK_PATH" | grep -E '\.dex$' || true
 
@@ -162,4 +161,4 @@ jobs:
             rm -f app/google-services.json /tmp/.gs_from_secret
             echo "Removed temporary app/google-services.json restored from secret."
           fi
-          rm -f /tmp/gradle-build.log
+          rm -f /tmp/gradle-build.log /tmp/aapt2_resources.txt
